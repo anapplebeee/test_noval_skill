@@ -1,0 +1,16 @@
+# 校验脚本（check_*.py / check_all.py）：仅需 Python 3.9+ 标准库
+#
+# 调研/抓取脚本的依赖：
+curl_cffi>=0.7
+lxml>=4.9
+Pillow>=10.0
+numpy>=1.24
+fontTools>=4.44
+
+# 可选：captcha_once.py / auto_captcha.py 需要浏览器自动化
+# playwright>=1.40
+# playwright_stealth
+
+# 可选：真实 TTS 听读复核
+edge-tts>=7.0
+mutagen>=1.46

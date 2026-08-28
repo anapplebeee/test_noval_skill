@@ -1,0 +1,31 @@
+# 运行产物
+__pycache__/
+*.pyc
+.reasonix/
+
+# analysis/ 下仅忽略脚本生成的报告，手写审计/调研文档保留入库
+analysis/mid-end-report.md
+analysis/novel-monitor-log.md
+
+# 根目录临时/调研产物
+/tmp_*
+/hot-memes-*.txt
+
+# 会话凭证与书稿分析数据（勿入库；captcha_once.py 可重新生成 cookie）
+scripts/fanqie_cookie.txt
+scripts/plan-mid-end.json
+
+# 每本书工作区（如需版本管理单本书，取消注释对应行）
+novel/
+novel-bz/
+novel-test/
+novel-contract/
+books/
+
+# 运行环境 / 安装备份 / IDE 缓存（勿入库）
+.opencode/
+.workbuddy/
+.skill-install-backup-*/
+
+# 部署残留：work 区里的 .dsh 存根（不完整副本，兄弟文件缺失，入库会形成过期重复）
+.dsh/
