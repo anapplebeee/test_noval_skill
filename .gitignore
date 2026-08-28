@@ -1,0 +1,24 @@
+# X:/doc 根级忽略 —— 仅隔离 fanqie-novel 之外的散落项/缓存/兼容联结
+# fanqie-novel 自身的忽略规则见其内部 .gitignore
+
+# 兼容联结：原热书语料路径，已物理迁至 fanqie-novel/corpus/fanqie-hot
+/fanqie-hot/
+
+# IDE / 运行缓存
+/.opencode/
+/.workbuddy/
+/workbuddy/
+
+# 空临时文件（抓取中间产物）
+/.novel_*.txt
+
+# 其他项目 / 实验 / 备份目录（非本次提交范围）
+/novel/
+/novelbak/
+/novelbk/
+/fqdl/
+/_work/
+
+# 散落文档 / 图片（不属于 skill 仓库）
+/pelican-bicycle.svg
+/skill-health-check-2026-08-21.md
