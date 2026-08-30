@@ -19,6 +19,7 @@
 import argparse
 import difflib
 import sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,36 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def newline_style(text: str) -> str:
     return "\r\n" if "\r\n" in text else "\n"
+
+
+def record_involvement(ch: Path, added: int, removed: int) -> None:
+    """G5·AI 参与度采集：把每章 diff 行数/总行数写入 novel/ai-involvement.md。
+
+    这是「可举证的人工参与度」——diff 行数越多，说明人工修订介入越深。
+    文件随章节修订自动累积；提交平台前由 check_ai_disclosure.py 校验存在性。
+    """
+    p = ch.resolve()
+    if p.parent.name == "chapters":
+        novel_dir = p.parent.parent
+    else:
+        novel_dir = p.parent
+    log = novel_dir / "ai-involvement.md"
+    total = max(1, len(ch.read_text(encoding="utf-8", errors="replace").splitlines()))
+    ratio = (added + removed) / total
+    date = datetime.now().strftime("%Y-%m-%d")
+    header = ("# AI 参与度采集记录（自动生成 · G5）\n\n"
+              "| 日期 | 章节 | +行 | -行 | 章节总行 | 人工修订比 | 说明 |\n"
+              "|------|------|-----|-----|----------|------------|------|\n")
+    row = (f"| {date} | {ch.name} | +{added} | -{removed} | {total} | "
+           f"{ratio*100:.1f}% | diff 行数/总行数 |\n")
+    if not log.exists():
+        log.write_text(header + row, encoding="utf-8")
+    else:
+        existing = log.read_text(encoding="utf-8")
+        if "AI 参与度采集记录" not in existing:
+            existing = header + existing
+        log.write_text(existing.rstrip("\n") + "\n" + row, encoding="utf-8")
+    print(f"[AI参与度] 已记录 {ch.name} → {log}（人工修订比 {ratio*100:.1f}%）")
 
 
 def main():
@@ -73,6 +104,7 @@ def main():
 
     nl = newline_style(old)
     ch.write_text(new.replace("\r\n", "\n").replace("\n", nl), encoding="utf-8")
+    record_involvement(ch, added, removed)
     print("".join(diff))
     print(f"\n✅ 已应用修订（{ch.name}，+{added}/-{removed} 行）。"
           f"修订范围检查：{removed} 行删除 ≤ 工单定位段*3 为宜，超出请人工确认。")

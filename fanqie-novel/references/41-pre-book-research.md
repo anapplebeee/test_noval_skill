@@ -15,10 +15,9 @@
 ### 1. 抓取当前榜单
 
 ```bash
-# 先过滑块拿有效会话（失效时）：
-python scripts/captcha_once.py <任意章节 itemId>
-# 再抓目标赛道榜单（分类 id 见 crawl_fanqie.py fetch_rank 说明）：
-python scripts/crawl_fanqie.py --rank --category <分类id> --books 10 --limit 5 --workers 2 --out corpus/fanqie-hot
+# 爬取链路已于 2026-08-31 退役（crawl_fanqie.py / captcha_once.py 等已移除）；
+# 开书前研究统一以本地语料快照 corpus/fanqie-hot 为准，禁止编造榜单数据。
+# 如需补充授权/自购文本，请放入 FANQIE_HOT_DIR 对应书名目录后跑 build_style_bank.py。
 ```
 
 - 取目标赛道榜单前 10；数据抓不到时标注「[未获取]」并改用上一轮快照，**禁止编造榜单数据**（与 14 号同纪律）。

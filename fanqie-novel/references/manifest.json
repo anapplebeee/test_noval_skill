@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "skill": "fanqie-novel",
-  "count": 59,
+  "count": 61,
   "references": [
     {
       "file": "01-story-design.md",
@@ -769,6 +769,30 @@
       "bytes": 42451,
       "cjk_chars": 10401,
       "headings": 103,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "SKILL-annex-stages.md",
+      "capability": "",
+      "stages": "0/1/2/3/4",
+      "title": "SKILL 附录 · 各阶段详细参考清单与生动化提示",
+      "lines": 148,
+      "bytes": 14979,
+      "cjk_chars": 2822,
+      "headings": 7,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "SKILL-annex-capabilities.md",
+      "capability": "",
+      "stages": "",
+      "title": "SKILL 附录 · 能力索引与档案关系",
+      "lines": 120,
+      "bytes": 11146,
+      "cjk_chars": 1764,
+      "headings": 6,
       "qualitative": false,
       "primary_refs": []
     }

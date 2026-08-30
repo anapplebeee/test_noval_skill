@@ -66,7 +66,7 @@ maxTurns: 200
 
 ### Phase 3：分段审查（每10/50/100章）
 - **自创套路挖掘（2026-08-24 新增）**：`python scripts/mine_self_templates.py --all novel/chapters --min-count 4`——人工裁决报告中的高频串：确属套路腔 → `--register` 登记为本书指纹（check_template_density 自动加载，近三章 ≤2 次硬限）；剧情关键词 → 忽略。这是「撕开透视×5」类自创新腔的唯一自动防线。
-- **范文银行换血（2026-08-25 新增 · 2026-08-25b 修正语料位置）**：共享热书语料库统一放 `FANQIE_HOT_DIR`（默认 `corpus/fanqie-hot`），**禁止抓进 `novel/`、`novel-bz/` 等书工作区**（测试目录，被 .gitignore，随时清空）。换血流程：`python scripts/crawl_fanqie.py --rank --books 8 --limit 50 --md`（默认即落 FANQIE_HOT_DIR；不带 --limit 会抓整本，务必带；新书与旧快照同名自动覆盖为更新章节）→ `python scripts/build_style_bank.py`（默认即读 FANQIE_HOT_DIR）——按文笔信号自动筛高分段、按场景归类；style-bank.json 产出仍落各书目录（build_context_pack §6b 硬编码读 `<book>/style-bank.json`），每章按本章大纲 **三层检索注入 top-4：文风范文×2（本章调性写法——章纲含幽默/热血/温情/悬疑信号词时自动触发，如「需要幽默风时主要学幽默风」；同赛道优先）> 同赛道范文（相似类型语法，本书赛道取 book-config「类型：」行判定）> 通用范文补足；单书 ≤1 条防霸榜，词面零命中按银行质量序兜底**。仅提取 ≤220 字短段做风格参照，保留溯源，禁止抄句。
+- **范文银行换血（2026-08-25 新增 · 2026-08-25b 修正语料位置）**：共享热书语料库统一放 `FANQIE_HOT_DIR`（默认 `corpus/fanqie-hot`），**禁止抓进 `novel/`、`novel-bz/` 等书工作区**（测试目录，被 .gitignore，随时清空）。换血流程：语料已随仓库落地 `corpus/fanqie-hot`，爬取链路于 2026-08-31 退役；扩充语料请自行放置授权/自购文本到 `FANQIE_HOT_DIR` → `python scripts/build_style_bank.py`（默认即读 FANQIE_HOT_DIR）——按文笔信号自动筛高分段、按场景归类；style-bank.json 产出仍落各书目录（build_context_pack §6b 硬编码读 `<book>/style-bank.json`），每章按本章大纲 **三层检索注入 top-4：文风范文×2（本章调性写法——章纲含幽默/热血/温情/悬疑信号词时自动触发，如「需要幽默风时主要学幽默风」；同赛道优先）> 同赛道范文（相似类型语法，本书赛道取 book-config「类型：」行判定）> 通用范文补足；单书 ≤1 条防霸榜，词面零命中按银行质量序兜底**。仅提取 ≤220 字短段做风格参照，保留溯源，禁止抄句。
 - 调度 **editor** 段审（一致性/节奏/商业化/AI味趋势）。
 - 调度 **architect** 战略复盘（大纲执行度/伏笔健康度/节奏偏离/读者信号/市场变化）。
 - **跨卷时先跑卷边界审计**：`python scripts/check_volume_consistency.py --book-dir <书>`（状态机重基线/边界摘要/上卷伏笔收束 + 卷纲审计单），有漂移先处理再继续。

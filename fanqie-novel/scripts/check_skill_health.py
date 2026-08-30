@@ -182,8 +182,10 @@ def check_drift():
     sec = "[4] 文档漂移"
     lines = [sec + "："]
     ca = (ROOT / "scripts" / "check_all.py").read_text(encoding="utf-8", errors="replace")
-    actual = len(re.findall(r'^    \("check_[a-z_]+\.py"', ca, re.M))
-    lines.append(f"    check_all 实际门禁项数 = {actual}")
+    # 只统计硬闸 CHECKS 列表；GAP_CHECKS 为建议性门禁，按设计不计入 18 项硬闸
+    core_block = ca.split("GAP_CHECKS")[0]
+    actual = len(re.findall(r'^    \("check_[a-z_]+\.py"', core_block, re.M))
+    lines.append(f"    check_all 实际门禁项数 = {actual}（仅硬闸 CHECKS；GAP_CHECKS 为建议性不计入）")
     stale = []
     # 变更记录区（## 版本记录 / ### v1.x …）里的历史计数是正确记录，不得判为过期
     CH_HEAD = re.compile(r"^#{1,3}\s*(版本记录|变更记录|更新记录|changelog|v\d+\.\d+)"

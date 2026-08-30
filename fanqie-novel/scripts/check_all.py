@@ -32,6 +32,7 @@ check_all.py — 番茄小说质量检查聚合脚本（fanqie-novel）
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -65,6 +66,21 @@ CHECKS = [
 
 MODE = {name: mode for name, _, mode in CHECKS}
 NAME_DESC = {name: desc for name, desc, _ in CHECKS}
+
+# gap 门禁（G1-G6，建议性，不计入 18 项硬闸）；`--extended` 时运行。
+# 第三列是「参数形态」，决定 check_all 给子脚本传什么：
+#   "disclosure"：吃 --book-dir（指向 novel/）
+#   "entropy"   ：吃 --all <章节目录>（扫描正文熵，不吃 --book-dir）
+#   "ledger"    ：吃 --book-dir（指向 novel/）
+#   "trend"     ：吃 --history <audit-history 目录>
+#   "hook"      ：吃 --chapter <最新章>（+--book-dir 指向 novel/）
+GAP_CHECKS = [
+    ("check_ai_disclosure.py", "AI 参与度声明（G5·合规）", "disclosure"),
+    ("check_entropy_hotspots.py", "熵信号预警（G6·事中）", "entropy"),
+    ("check_ledger_sync.py", "台账漏更（G4·启发式）", "ledger"),
+    ("check_quality_trend.py", "质量趋势（G4·CED）", "trend"),
+    ("check_hook_agenda.py", "钩子议程比对（G3）", "hook"),
+]
 
 # 每个子脚本可接收的选项白名单；值选项会连同下一 token 一起透传。
 # 注意：--min/--max 在历史上是“字数红线”的透传参数，只路由给
@@ -176,6 +192,30 @@ def run_check(script: str, directory: str, extra: list, verbose: bool, book_dir:
         }
 
 
+def run_gap(script: str, extra_args: list, book_dir: str | None, verbose: bool) -> dict:
+    """运行 gap 门禁（G1-G6）。与 run_check 不同：不传 --all，按脚本自身约定传参。"""
+    script_path = SCRIPTS_DIR / script
+    cmd = [sys.executable, str(script_path)] + extra_args
+    env = None
+    if book_dir:
+        env = os.environ.copy()
+        env["FANQIE_BOOK_DIR"] = str(book_dir)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", env=env)
+        output = proc.stdout or ""
+        if proc.stderr:
+            output += "\n[stderr]\n" + proc.stderr
+        lines = [ln for ln in output.splitlines() if ln.strip()]
+        warn_count = sum(1 for ln in lines if "⚠" in ln or "告警" in ln)
+        tail = "\n".join(lines[-3:]) if lines else "(无输出)"
+        return {"script": script, "exit_code": proc.returncode,
+                "ok": proc.returncode == 0, "warnings": warn_count, "tail": tail}
+    except OSError as e:
+        return {"script": script, "exit_code": -1, "ok": False,
+                "warnings": 0, "tail": f"无法运行子脚本: {e}"}
+
+
 def main() -> int:
     args = sys.argv[1:]
     if "--help" in args or "-h" in args:
@@ -186,6 +226,7 @@ def main() -> int:
     verbose = False
     tags = None
     book_dir = None
+    extended = False
     raw_extra = []
     dialogue_extra = []
     wordcount_extra = []
@@ -229,6 +270,8 @@ def main() -> int:
             i += 1
             if i < len(args):
                 book_dir = args[i]
+        elif a == "--extended":
+            extended = True
         elif a == "--":
             raw_extra = args[i + 1:]
             break
@@ -238,6 +281,7 @@ def main() -> int:
         print("用法: python check_all.py --all <章节目录> [--json] [--verbose] [--tags 标签1,标签2]")
         print("            [--dialogue-min 25] [--dialogue-max 60] [--config book-config.md]")
         print("            [--book-dir 书目录]  # 传递给自动探测型子脚本（伏笔/状态机/豁免/字数配置）")
+        print("            [--extended]       # 额外运行 G1-G6 gap 建议性门禁（不计入 18 项硬闸）")
         print("            [-- <extra args>]  # 按脚本选项白名单过滤后透传")
         return 2
 
@@ -260,6 +304,44 @@ def main() -> int:
         results.append(run_check("check_tag_alignment.py", directory, tag_extra, verbose, book_dir))
     all_ok = all(r["ok"] for r in results)
 
+    gap_results = []
+    if extended:
+        # book_dir 指向 novel/ 工作区；历史目录即其下的 audit-history
+        hist_dir = Path(book_dir) / "audit-history" if book_dir else Path("novel/audit-history")
+        # 自动取目录最新章（供钩子议程比对）；directory 已是章节目录，直接 glob
+        latest_ch = 0
+        ch_dir = Path(directory) if directory else None
+        if ch_dir and ch_dir.exists():
+            for f in ch_dir.glob("*.md"):
+                m = re.search(r"(?:ch)?0*(\d+)", f.stem)
+                if m:
+                    latest_ch = max(latest_ch, int(m.group(1)))
+        for gname, gdesc, gkind in GAP_CHECKS:
+            if gkind == "entropy":
+                # 熵扫描吃章节目录（--all），而非 --book-dir
+                gap_results.append(run_gap(gname, ["--all", directory], book_dir, verbose))
+            elif gkind in ("disclosure", "ledger"):
+                # 这两类吃 --book-dir（指向 novel/）；无参时退环境探测
+                gx = ["--book-dir", book_dir] if book_dir else []
+                gap_results.append(run_gap(gname, gx, book_dir, verbose))
+            elif gkind == "trend":
+                if not hist_dir.exists():
+                    gap_results.append({"script": gname, "desc": gdesc, "skipped": True,
+                                         "tail": f"跳过：历史目录不存在 {hist_dir}（build_book_audit 落盘后可用）"})
+                    continue
+                gap_results.append(run_gap(gname, ["--history", str(hist_dir)], book_dir, verbose))
+            elif gkind == "hook":
+                if latest_ch == 0:
+                    gap_results.append({"script": gname, "desc": gdesc, "skipped": True,
+                                         "tail": "跳过：无已发布章节，无法推断最新章"})
+                    continue
+                gx = ["--chapter", str(latest_ch)]
+                if book_dir:
+                    gx += ["--book-dir", book_dir]
+                gap_results.append(run_gap(gname, gx, book_dir, verbose))
+            else:
+                gap_results.append(run_gap(gname, [], book_dir, verbose))
+
     if as_json:
         print(json.dumps(
             {
@@ -269,6 +351,11 @@ def main() -> int:
                     {"script": r["script"], "ok": r["ok"], "exit_code": r["exit_code"],
                      "warnings": r["warnings"]}
                     for r in results
+                ],
+                "extended": [
+                    {"script": g["script"], "ok": g.get("ok"), "skipped": g.get("skipped", False),
+                     "exit_code": g.get("exit_code"), "warnings": g.get("warnings")}
+                    for g in gap_results
                 ],
             },
             ensure_ascii=False, indent=2,
@@ -285,13 +372,32 @@ def main() -> int:
         if verbose or not r["ok"]:
             print("-" * 64)
             print(r["tail"])
+
+    if extended:
+        print("=" * 64)
+        print(f"GAP 建议性门禁（G1-G6·不计入 18 项硬闸）· {len(gap_results)} 项")
+        print("=" * 64)
+        for g in gap_results:
+            if g.get("skipped"):
+                print(f"[SKIP] {g['script']:<34} {g.get('desc','')}")
+                print(f"       {g['tail']}")
+                continue
+            mark = "PASS" if g["ok"] else "WARN"
+            print(f"[{mark}] {g['script']:<34} {g.get('desc','')}  (退出码 {g['exit_code']}"
+                  + (f", 告警~{g['warnings']}" if g.get('warnings') else "") + ")")
+            if verbose or not g["ok"]:
+                print("-" * 64)
+                print(g["tail"])
     print("=" * 64)
     if all_ok:
-        print(f"结果: check_all 全绿 —— {len(results)} 项检查全部通过。")
-        return 0
-    print("结果: 存在 FAIL 项 —— 按上方退出码非零项修复后重跑；"
-          "告警项须人工确认或修复后才能放行。")
-    return 1
+        print(f"结果: check_all 全绿 —— {len(results)} 项核心检查全部通过。")
+    else:
+        print("结果: 存在 FAIL 项 —— 按上方退出码非零项修复后重跑；"
+              "告警项须人工确认或修复后才能放行。")
+    if extended:
+        n_warn = sum(1 for g in gap_results if not g.get("skipped") and not g.get("ok"))
+        print(f"（注：GAP 建议性门禁 {n_warn} 项有告警，仅作提示，不影响 18 项硬闸结论与退出码。）")
+    return 0 if all_ok else 1
 
 
 if __name__ == "__main__":

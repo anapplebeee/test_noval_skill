@@ -9,7 +9,7 @@
 语料来源（二选一，可混用）：
   1. 共享热书语料库（推荐）：FANQIE_HOT_DIR（默认仓库内 corpus/fanqie-hot）下的
      <书名>/<书名>.json 与切片 json，或 <书名>/*.md|*.txt
-     —— 补充语料：`python scripts/crawl_fanqie.py --rank --books 8 --md`
+     —— 语料已随仓库迁移至 corpus/fanqie-hot，无需再抓取；如需扩充可自行放置授权/自购文本到该目录
      （默认即落 FANQIE_HOT_DIR；禁止抓进 novel/ 等书工作区）
   2. 作者自行放置授权/自购文本到上述目录。
 
@@ -224,8 +224,7 @@ def main() -> int:
 
     if not corpus.exists():
         print(f"语料目录不存在: {corpus}")
-        print("先抓取: python scripts/crawl_fanqie.py --rank --books 8 --md"
-              + "（默认落 FANQIE_HOT_DIR / corpus/fanqie-hot）")
+        print("请先准备语料：将授权/自购文本放入 FANQIE_HOT_DIR（默认 corpus/fanqie-hot）")
         return 2
 
     pool = defaultdict(list)

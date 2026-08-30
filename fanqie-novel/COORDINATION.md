@@ -92,7 +92,7 @@
 ### 改动 5 · Phase 2 / Director Mode 接入批量闸口（line 176 修改 + Phase 2 头部加说明）
 ```
 Phase 2 头部新增：
-> **批量闸口（默认每 5 章一审）**：novelist 连续产出 5 章 → 跑一次全量门禁（check_all + editor 门 + reader 门）；11 项全绿 + editor 十维 ≥80 直接进下一块，异常才中断推送作者。档位读 book-config §十九：fluent-drafting=10 / consistency-first=3 / auto·deep-planning=5。
+> **批量闸口（默认每 5 章一审）**：novelist 连续产出 5 章 → 跑一次全量门禁（check_all + editor 门 + reader 门）；18 项全绿 + editor 基础五维 ≥80（关键章加跑十维 ≥160） 直接进下一块，异常才中断推送作者。档位读 book-config §十九：fluent-drafting=10 / consistency-first=3 / auto·deep-planning=5。
 
 Director Mode（line 176）改为：
 > 用户说"启动全自动主理人模式"时，你接管七阶段自动流转……**每满 N 章（按 §十九 档位，默认 5）批量停等一次**让用户确认"继续"，而非每章停等。
@@ -101,6 +101,17 @@ Director Mode（line 176）改为：
 ### 配套注意
 - 改动 4 与 `agents/fix-agent.md` 的分流规则（自动通过 / 自动修订 / 人裁决）需一致；team-lead 只做调度，落盘仍由 fix-agent 执行（不违反 line 162「主理人无修改权」——fix-agent 是独立成员）。
 - 改动 5 的档位阈值须与 SKILL.md §212 / §221 完全一致。
+
+---
+
+## 方案 G1：评审执行者隔离（2026-08-30 新增 · 来自 gap-audit）
+
+> 依据 `analysis/skill-gap-audit-2026-08-30.md` G1：多智能体目前是角色扮演不是真隔离，自己做自己审会互相包庇（腾讯云八天工程复盘结论）。
+
+- **规则**：editor / reader 评审必须在**独立子会话**运行，不传 novelist 的 context-pack / scratchpad / 写作思考过程；只传正文 + 必要台账 + book-config 红线。
+- **证据回正文**：评审引用须由 `scripts/check_evidence_citations.py` 核验真实存在，编造即 FAIL。
+- **异源优先**：reader 门条件允许时换不同模型族（见 book-config §〇）；无法换族则新开会话 + 温度≥0.8 重评。
+- 违反视为无效评审，须重跑。细则见 `agents/editor.md` / `agents/reader.md` 独立评审会话铁律节。
 
 ---
 

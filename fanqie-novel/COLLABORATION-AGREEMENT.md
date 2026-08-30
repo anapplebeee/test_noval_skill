@@ -101,7 +101,7 @@
 - 真实章节：`X:/doc/novel/我的钱会说话/chapters/001-N.md`（当前 11 章 / 36,762 字 / 卷1「解聘书」目标 30 章 ~8 万字）。
 - **进度追踪脚本校准**（当前待办）：`.novel_wc.txt` / `.novel_hp*.txt` 路径需指向 `我的钱会说话/chapters/`，现指向已失效的 `X:/doc/novel/chapters/`。
 - **回归节奏**：每写完一卷或一批（≥5 章），重跑：
-  `build_context_pack.py --chapter N` → `check_all`（11 项门禁）→ `build_book_audit.py` → `check_volume_consistency.py`
+  `build_context_pack.py --chapter N` → `check_all`（18 项门禁）→ `build_book_audit.py` → `check_volume_consistency.py`
 - 报告（validation / book-audit / volume-checkpoint）必须覆盖到**最新章**；滞后要补回归（ch011 尚未纳入 08-18 报告即为例）。
 
 ---

@@ -1,13 +1,14 @@
 # 校验脚本（check_*.py / check_all.py）：仅需 Python 3.9+ 标准库
 #
-# 调研/抓取脚本的依赖：
-curl_cffi>=0.7
-lxml>=4.9
-Pillow>=10.0
-numpy>=1.24
-fontTools>=4.44
-
-# 可选：captcha_once.py / auto_captcha.py 需要浏览器自动化
+# 调研/抓取脚本依赖（爬取链路 crawl_fanqie.py / crawl_mid_end.py / captcha_once.py
+# 等已于 2026-08-31 退役，以下仅作历史参考，运行 skill 不再必需）：
+# curl_cffi>=0.7
+# lxml>=4.9
+# Pillow>=10.0
+# numpy>=1.24
+# fontTools>=4.44
+#
+# 可选：滑块脚本（captcha_once.py / auto_captcha.py）已退役，浏览器自动化不再需要
 # playwright>=1.40
 # playwright_stealth
 
