@@ -90,8 +90,9 @@ def main() -> int:
     print("=" * 60)
 
     if not ml_path.exists():
-        warn("money-ledger.json 不存在——金钱闭合复算未启用（schema 见脚本头注释）")
-        return _exit()
+        print("⏭ money-ledger.json 不存在——金钱闭合复算未执行（本项记为未检查，不计通过；"
+              "schema 见脚本头注释）")
+        return 3
     try:
         data = json.loads(ml_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as e:

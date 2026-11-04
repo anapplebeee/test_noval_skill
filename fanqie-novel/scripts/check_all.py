@@ -62,12 +62,13 @@ CHECKS = [
     ("check_foreshadow_deps.py", "伏笔依赖图（引用完整/无环/时序一致）", "auto"),
     ("check_knowledge_boundary.py", "认知边界（knowledge schema/越权时序）", "auto"),
     ("check_text_hygiene.py", "文本卫生（转义残留/Markdown残留/元符号泄漏）", "dir"),
+    ("check_chapter_quality.py", "正文质量硬闸（对话下限/句长/段长/连叙/章末钩子/套路句/三要素卡）", "dir"),
 ]
 
 MODE = {name: mode for name, _, mode in CHECKS}
 NAME_DESC = {name: desc for name, desc, _ in CHECKS}
 
-# gap 门禁（G1-G6，建议性，不计入 18 项硬闸）；`--extended` 时运行。
+# gap 门禁（G1-G6，建议性，不计入 19 项硬闸）；`--extended` 时运行。
 # 第三列是「参数形态」，决定 check_all 给子脚本传什么：
 #   "disclosure"：吃 --book-dir（指向 novel/）
 #   "entropy"   ：吃 --all <章节目录>（扫描正文熵，不吃 --book-dir）
@@ -178,6 +179,7 @@ def run_check(script: str, directory: str, extra: list, verbose: bool, book_dir:
             "desc": NAME_DESC.get(script, "追加检查"),
             "exit_code": proc.returncode,
             "ok": proc.returncode == 0,
+            "skipped": proc.returncode == 3,
             "warnings": warn_count,
             "tail": tail,
         }
@@ -187,6 +189,7 @@ def run_check(script: str, directory: str, extra: list, verbose: bool, book_dir:
             "desc": NAME_DESC.get(script, "追加检查"),
             "exit_code": -1,
             "ok": False,
+            "skipped": False,
             "warnings": 0,
             "tail": f"无法运行子脚本: {e}",
         }
@@ -227,6 +230,7 @@ def main() -> int:
     tags = None
     book_dir = None
     extended = False
+    strict_ledgers = False
     raw_extra = []
     dialogue_extra = []
     wordcount_extra = []
@@ -282,6 +286,8 @@ def main() -> int:
                 return 2
         elif a == "--extended":
             extended = True
+        elif a == "--strict-ledgers":
+            strict_ledgers = True
         elif a == "--":
             raw_extra = args[i + 1:]
             break
@@ -303,7 +309,7 @@ def main() -> int:
         print("用法: python check_all.py --all <章节目录> [--json] [--verbose] [--tags 标签1,标签2]")
         print("            [--dialogue-min 25] [--dialogue-max 60] [--config book-config.md]")
         print("            [--book-dir 书目录]  # 传递给自动探测型子脚本（伏笔/状态机/豁免/字数配置）")
-        print("            [--extended]       # 额外运行 G1-G6 gap 建议性门禁（不计入 18 项硬闸）")
+        print("            [--extended]       # 额外运行 G1-G6 gap 建议性门禁（不计入 19 项硬闸）")
         print("            [-- <extra args>]  # 按脚本选项白名单过滤后透传")
         return 2
 
@@ -324,7 +330,15 @@ def main() -> int:
     if tags:
         tag_extra = filter_extra_for("check_tag_alignment.py", raw_extra) + ["--tags", tags]
         results.append(run_check("check_tag_alignment.py", directory, tag_extra, verbose, book_dir))
-    all_ok = all(r["ok"] for r in results)
+    skipped = [r for r in results if r["skipped"]]
+    if strict_ledgers:
+        # 严格台账模式：缺台账（退出码 3）按 FAIL 处理
+        for r in skipped:
+            r["ok"] = False
+            r["skipped"] = False
+        skipped = []
+    # 退出码 3（未检查）在非严格模式下不计为 FAIL，但也不等于 PASS（见结尾提示）
+    all_ok = all(r["ok"] or r["skipped"] for r in results)
 
     gap_results = []
     if extended:
@@ -371,7 +385,7 @@ def main() -> int:
                 "all_ok": all_ok,
                 "results": [
                     {"script": r["script"], "ok": r["ok"], "exit_code": r["exit_code"],
-                     "warnings": r["warnings"]}
+                     "skipped": r["skipped"], "warnings": r["warnings"]}
                     for r in results
                 ],
                 "extended": [
@@ -388,16 +402,21 @@ def main() -> int:
     print(f"check_all 聚合预检 · 目录: {directory}")
     print("=" * 64)
     for r in results:
-        mark = "PASS" if r["ok"] else "FAIL"
+        if r["skipped"]:
+            mark = "SKIP"
+        else:
+            mark = "PASS" if r["ok"] else "FAIL"
         print(f"[{mark}] {r['script']:<34} {r['desc']}  (退出码 {r['exit_code']}"
               + (f", 告警计数~{r['warnings']}" if r["warnings"] else "") + ")")
+        if r["skipped"]:
+            print("       ⏭ 未检查：台账/状态文件缺失，本项未真正执行，不计为通过")
         if verbose or not r["ok"]:
             print("-" * 64)
             print(r["tail"])
 
     if extended:
         print("=" * 64)
-        print(f"GAP 建议性门禁（G1-G6·不计入 18 项硬闸）· {len(gap_results)} 项")
+        print(f"GAP 建议性门禁（G1-G6·不计入 19 项硬闸）· {len(gap_results)} 项")
         print("=" * 64)
         for g in gap_results:
             if g.get("skipped"):
@@ -411,14 +430,18 @@ def main() -> int:
                 print("-" * 64)
                 print(g["tail"])
     print("=" * 64)
-    if all_ok:
+    n_skip = sum(1 for r in results if r.get("skipped"))
+    if all_ok and n_skip:
+        print(f"结果: {len(results)} 项中 {len(results) - n_skip} 项 PASS、{n_skip} 项未检查（台账缺失）"
+              f"—— 不能视为全绿；补齐台账或加 --strict-ledgers 复跑。")
+    elif all_ok:
         print(f"结果: check_all 全绿 —— {len(results)} 项核心检查全部通过。")
     else:
         print("结果: 存在 FAIL 项 —— 按上方退出码非零项修复后重跑；"
               "告警项须人工确认或修复后才能放行。")
     if extended:
         n_warn = sum(1 for g in gap_results if not g.get("skipped") and not g.get("ok"))
-        print(f"（注：GAP 建议性门禁 {n_warn} 项有告警，仅作提示，不影响 18 项硬闸结论与退出码。）")
+        print(f"（注：GAP 建议性门禁 {n_warn} 项有告警，仅作提示，不影响 19 项硬闸结论与退出码。）")
     return 0 if all_ok else 1
 
 

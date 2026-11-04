@@ -119,7 +119,7 @@ maxTurns: 60
 
 > **憋屈/释放比量化标准（2026-08-21 新增）**：前三章综合憋屈占比≤55%（热书基线40/60）。编辑在评审报告中必须标注每章的憋屈/释放占比估算，三章综合超过55%即退回。
 
-> 自动化：脚本强制前置（`check_all.py` 聚合的 18 项检查脚本 + `check_tag_alignment.py` 标签一致性；含伤情台账 `check_injury_ledger.py`、伏笔台账 `check_foreshadow_ledger.py`、伏笔依赖图 `check_foreshadow_deps.py`、角色状态机 `check_character_state.py`、对话占比 `check_dialogue_ratio.py`、病句 `check_dangling_verb.py`、跨章衔接 `check_chapter_linkage.py`、上下文包 `check_context_pack.py`、摘要台账 `check_summary_quality.py`、时间线 `check_timeline_math.py`、金钱账本 `check_money_ledger.py`、认知边界 `check_knowledge_boundary.py`、文本卫生 `check_text_hygiene.py`）。人工：`references/editor.md` 反模板专项审计 + 热门对标审计 + 五链内容级审计 + `references/09-continuity-tracking.md` 台账模板。
+> 自动化：脚本强制前置（`check_all.py` 聚合的 19 项检查脚本 + `check_tag_alignment.py` 标签一致性；含伤情台账 `check_injury_ledger.py`、伏笔台账 `check_foreshadow_ledger.py`、伏笔依赖图 `check_foreshadow_deps.py`、角色状态机 `check_character_state.py`、对话占比 `check_dialogue_ratio.py`、病句 `check_dangling_verb.py`、跨章衔接 `check_chapter_linkage.py`、上下文包 `check_context_pack.py`、摘要台账 `check_summary_quality.py`、时间线 `check_timeline_math.py`、金钱账本 `check_money_ledger.py`、认知边界 `check_knowledge_boundary.py`、文本卫生 `check_text_hygiene.py`、正文质量硬闸 `check_chapter_quality.py`）。人工：`references/editor.md` 反模板专项审计 + 热门对标审计 + 五链内容级审计 + `references/09-continuity-tracking.md` 台账模板。
 
 ### 输出规则
 

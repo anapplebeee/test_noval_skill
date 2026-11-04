@@ -1,17 +1,18 @@
-# 门禁明细 · 18 项硬闸 + 建议性检查
+# 门禁明细 · 19 项硬闸 + 建议性检查
 
 > 本文件是 `SKILL.md` 阶段 4 机器门禁表的展开版，只在「门禁失败需定位具体项」「新增或调整门禁」时加载。
-> 唯一入口：`python scripts/check_all.py --all <章节目录> [--book-dir <书目录>]`，18 项全部退出码 0 才算「全绿」。
+> 唯一入口：`python scripts/check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>]`，19 项全部退出码 0 才算「全绿」。
 > 清单以 `scripts/check_all.py` 的 `CHECKS` / `GAP_CHECKS` 为准；文档与本表不一致时以代码为准。
 
 ## 一 · 判据与铁律
 
-- 18 项为**硬闸**，任一非 0 退出码即未通过；`--extended` 才附带建议性检查（不参与判定）。
-- 未初始化角色状态机（`novel/state/characters.json` 不存在）时 `check_character_state.py` 自动跳过，计为通过。
-- 默认 WARN 的项（对话占比、文笔量化）不阻断；book-config 显式升闸或 `--strict` 才 FAIL。
+- 19 项为**硬闸**，任一非 0 退出码即未通过；`--extended` 才附带建议性检查（不参与判定）。
+- **退出码 3 = 未检查**：台账/状态文件缺失时相关脚本不判通过，check_all 标 `[SKIP]` 并在结论写明「不能视为全绿」；加 `--strict-ledgers` 可将缺台账直接判 FAIL。
+- 未初始化角色状态机（`novel/state/characters.json` 不存在）时 `check_character_state.py` 返回 3（未检查），不再计为通过。
+- 门禁 [6] 对话占比是**诊断** WARN；门禁 [19] 的对话下限是**阻断** FAIL，口径以 book-config `对话比` 为准（见 `48-style-quality-spec.md`）。
 - 人工确认过的设计性告警走 `novel/settings/check-exemptions.md`，按 `## <脚本名>` 分组、条目 `- 名称——理由`。
 
-## 二 · 18 项硬闸（按执行顺序）
+## 二 · 19 项硬闸（按执行顺序）
 
 | # | 脚本 | 检查内容 | 调用模式 |
 |---|------|---------|---------|
@@ -33,8 +34,9 @@
 | 16 | `check_foreshadow_deps.py` | 伏笔依赖图（引用完整 / 无环 / 时序一致） | 自动探测 |
 | 17 | `check_knowledge_boundary.py` | 认知边界（knowledge schema / 角色越权时序） | 自动探测 |
 | 18 | `check_text_hygiene.py` | 文本卫生（转义残留 / Markdown 残留 / 元符号泄漏） | `--all` |
+| 19 | `check_chapter_quality.py` | 正文质量硬闸（对话下限 / 句长 / 段长 / 连叙 / 章末钩子 / 套路句 / 段首句尾重复 / 三要素卡） | `--all` + `--book-dir` |
 
-## 三 · 建议性检查（`--extended` 时运行，不计入 18 项）
+## 三 · 建议性检查（`--extended` 时运行，不计入 19 项）
 
 | 脚本 | 用途 | 参数形态 |
 |------|------|---------|

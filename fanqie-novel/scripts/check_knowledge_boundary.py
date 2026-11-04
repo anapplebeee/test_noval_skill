@@ -73,8 +73,8 @@ def main() -> int:
 
     fails, warns = [], []
     if not state_path.exists():
-        print("⚠ 状态机文件不存在——跳过")
-        return 0
+        print("⏭ 知情边界状态机文件不存在——本项未检查，不计通过（阶段 7 建档后启用）")
+        return 3
     try:
         data = json.loads(state_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as e:

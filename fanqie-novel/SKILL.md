@@ -23,13 +23,13 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 - Python 3.9+；`scripts/check_*.py` 零第三方依赖。`edge-tts` / `mutagen` 仅 `check_tts_readability.py` 需要，缺失时跳过该步。
 - 每本书的工作区在 `novel/`（或 `--book-dir` 指定）：`chapters/`、`settings/book-config.md`、`chapter-summaries.md` 等，见「推荐的小说项目结构」。
 - 热书语料**不随 skill 目录分发**，外置在 `X:/doc/fanqie-novel-corpus/fanqie-hot`（约 62 MB）；用环境变量 `FANQIE_HOT_DIR` 或 `--hot-dir` 指向该目录。语料缺失时仅影响拆解/范文类脚本，创作与门禁照常（不得凭记忆编造热书数据）。
-- 所有脚本以 `python scripts/<name>.py --help` 自查用法；退出码约定：`0` 通过，`1` 未通过/发现问题，`2` 用法或路径错误。
+- 所有脚本以 `python scripts/<name>.py --help` 自查用法；退出码约定：`0` 通过，`1` 未通过/发现问题，`2` 用法或路径错误，`3` 未检查（台账/状态文件缺失，check_all 记为 `[SKIP]`）。
 
 ## 意图路由（先识别，再加载）
 
 | 意图 | 加载 | 副作用 |
 |------|------|--------|
-| 灵感/立项 | 01 + 11 + 26 + 41 | 不建全量台账 |
+| 灵感/立项 | 01 + 11 + **46 题材包** + 26 + 41 | 不建全量台账 |
 | 新书设计 | 阶段1 + book-config 骨架 | 可建 novel/ |
 | 写单章/续写 | context-pack + novelist | 台账更新须确认 |
 | 局部润色 | 语言档案 + 风格锚点 | **不改情节/关系/台账** |
@@ -50,8 +50,8 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 6. 题材/场景启发式
 7. 语料统计与通用建议
 
-**HARD**：仅安全、用户指令、作品契约、连续性/事实、元文本/编造数据。
-**WARN**：对话占比、词频、比喻预算、钩子数、段长句长、系统词密度等风格统计——诊断信号，默认不阻断；book-config 显式升闸 + 证据卡才 HARD。
+**HARD**：仅安全、用户指令、作品契约、连续性/事实、元文本/编造数据，以及门禁 [19] 的正文质量项（对话占比低于书配置下限、三要素卡缺失、章末无钩子）。
+**WARN**：词频、比喻预算、钩子数、段长句长等诊断信号默认不阻断；但 `check_chapter_quality.py` 已把「对话/句长/段长/连叙/钩子/套路句/重复句式」写成**阻断式**，见 `references/48-style-quality-spec.md`。风格口径冲突时以 48 号文件为准。
 正样本反测：纯风格 HARD 对热书误拒必须为 0。
 
 **作者终裁权**：模拟读者 = synthetic 风险面板，禁止伪精确完读率/均订/排名；审美取舍以作者/用户为准；允许「保持原文更好」。
@@ -66,9 +66,14 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 题材 Profile（立项必填）
 
-`CORE_PROMISE`（成长/关系/谜题/氛围/群像）· `RELATION_WEIGHT` · `POV_MODE` · `PACING_TONE` · `DEVICE`
-未填缺省：`growth + subplot + single + punch + system`，可被当轮指令覆盖。
-钩子型、对话密度、装置戏、章名公式按 Profile 走；安静独处、无对白、无 CP、无系统均为合法形态。
+`GENRE_PACK`（必填，六选一：`urban-growth` / `romance` / `mystery` / `fantasy` / `historical` / `scifi`，可加一个副包）
+· `CORE_PROMISE`（成长/关系/谜题/氛围/群像）· `RELATION_WEIGHT` · `POV_MODE` · `PACING_TONE` · `DEVICE`
+
+- 题材包定义见 `references/46-genre-packs.md`；**未填 `GENRE_PACK` 视为配置不合格，阶段 1 不得进入章节设计**。
+- 用户未指定题材时**禁止默认悬疑**：无任何线索时按 `urban-growth` 起步，并标注 `GENRE_PACK_SOURCE: default`。
+- 其余 Profile 未填缺省：`growth + subplot + single + punch + none`（`DEVICE` 不再默认 `system`，避免把无装置题材写成系统流）。
+- 钩子型、对话密度、装置戏、章名公式按**主题材包**走；安静独处、无对白、无 CP、无系统均为合法形态。
+- 对话占比下限、章末钩子类型、兑现点定义以主包为准（`46-genre-packs.md` 第三、四节）。
 
 ### 同赛道差异化（立项/连载必做）
 
@@ -139,7 +144,9 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 阶段 4 · 审核与连载
 
-**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录>`，18 项全部退出码 0 = 全绿。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config <书>/settings/book-config.md`；只传 `--config` 时账本类门禁仍会去探 `novel/`，出现「假绿」。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
+**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录> --config <书>/settings/book-config.md`，19 项全部退出码 0 = 全绿。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config`；只传 `--config` 时账本类门禁仍会去探 `novel/`，出现「假绿」。
+**未检查项**：台账缺失时相关门禁返回退出码 3，check_all 标记 `[SKIP] 未检查` 并在结论写明「不能视为全绿」；补齐台账后复跑，或加 `--strict-ledgers` 把缺台账直接判 FAIL。
+**正文质量硬闸 [19]**：`check_chapter_quality.py` 阻断对话占比低于书配置下限、平均句长/段长超限、连续叙述过长、章末无钩子、套路句超限、段首/句尾重复、三要素卡缺失；口径见 `references/48-style-quality-spec.md`。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
 
 **主理人调度验证（Director Mode）**：`python scripts/run_director_validation.py --book-dir <书>` 聚合 check_all + check_volume_consistency + build_book_audit + build_narrative_memory --check → `validation-report.md`。
 
@@ -149,7 +156,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 批量闸口模式（B5）
 
-**默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。18 项全绿 + editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
+**默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。19 项全绿 + editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
 
 **批量节奏档位**（`book-config.md` §十九 CREATIVE_STRATEGY）：`fluent-drafting` 每10章 / `consistency-first` 每3章 / `auto`（默认）每5章。批量闸口 ≠ 跳过审核：每章仍跑门禁，仅作者介入频率改为"每N章+异常"。
 
@@ -190,7 +197,7 @@ python scripts/next_beat.py --book-dir novel
 ## 技能架构与索引
 
 - `agents/`：执行人格（architect → novelist → editor → fix-agent → reader → proofreader → team-lead），带 frontmatter；`references/` 同名文件是能力细则，冲突以本 SKILL.md 与 `book-config.md` 红线为准。修复回路：editor/reader 门禁 → `fix-agent.md` 最小修订 → 重跑 → 3 轮仍失败升作者。
-- `references/`：能力档案 01-45 + 专项规范 + 模板；机器索引 `references/manifest.json`（改动档案后跑 `python scripts/build_reference_manifest.py`）。文件号↔能力号↔阶段映射见 `references/SKILL-annex-capabilities.md`；阶段清单见 `references/SKILL-annex-stages.md`；门禁明细见 `references/SKILL-annex-gates.md`。
+- `references/`：能力档案 01-45 + 专项规范 + 模板；**题材无关内核 + 题材包**：`46-genre-packs.md`（六题材包与选择规则）、`47-few-shot-original.md`（原创正例）、`48-style-quality-spec.md`（正文质量口径，门禁 [19] 的唯一来源）。机器索引 `references/manifest.json`（改动档案后跑 `python scripts/build_reference_manifest.py`）。文件号↔能力号↔阶段映射见 `references/SKILL-annex-capabilities.md`；阶段清单见 `references/SKILL-annex-stages.md`；门禁明细见 `references/SKILL-annex-gates.md`。
 - `scripts/`：门禁 `check_*.py`、编排 `orchestrator.py` / `batch_advance.py`、构建 `build_*.py`、调研 `analyze_*.py` / `fetch_*.py`。新增档案统一四段式：判据/铁律 · 量化基线 · 落地清单 · 门禁/检查；定性/理论向档案可缺后两段但须标「定性档案」。
 - `archive/`：已退役的历史协作台账（`archive/2026-11/COORDINATION.md`、`COLLABORATION-AGREEMENT.md`、`COLLABORATION-WORKFLOW.md`），仅供溯源，不参与运行；现行规则以本 SKILL.md 与 `references/` 为准。
 

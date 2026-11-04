@@ -22,7 +22,7 @@
 
 - 工单严重度三档：**P0**=安全审核/红线（敏感词）；**P1**=一致性硬伤（数值/连续性/伏笔/状态机/衔接）——
   P0/P1 存在即退出码 1，阻塞发布；**P2**=质量项（字数/对话占比/AI 味指纹/病句），随修订顺手清。
-- 聚合源：18 项机器门禁（与 check_all 同清单，见 SKILL.md 阶段 4 表）；经验基线，无独立语料实证。
+- 聚合源：19 项机器门禁（与 check_all 同清单，见 SKILL.md 阶段 4 表）；经验基线，无独立语料实证。
 - 修订范围参考线：diff 删除行 ≤ 工单定位段字数 ×3（经验基准，供编辑门复核用）。
 
 ## 三、落地清单（按步骤勾选）
@@ -33,7 +33,7 @@
      `python scripts/apply_chapter_diff.py <章> <修订稿> [--dry-run 先预览]`
      ——修订稿只含工单定位段；自动备份 + diff 证据
 4. [ ] **editor 复核 diff**：确认范围合规（铁律 2）、语感不破坏；不过则召回（≤2 轮）
-5. [ ] **回归门禁**：重跑 `build_book_audit.py` + `check_all.py --all`，P0/P1 清零、18 项全绿
+5. [ ] **回归门禁**：重跑 `build_book_audit.py` + `check_all.py --all`，P0/P1 清零、19 项全绿
 6. [ ] **台账同步**：修订动过伏笔/伤情/数值/状态机 → 同步更新对应台账（阶段 7 职责）
 
 ## 四、门禁 / 检查接入点
@@ -42,7 +42,7 @@
 |------|------|------|
 | 诊断 | `scripts/build_book_audit.py` | 分段审查/签约评估/用户要求时必跑 |
 | 修订 | `scripts/apply_chapter_diff.py` | 逐章最小修订；自动调 backup_chapters 双槽快照 |
-| 回归 | `build_book_audit.py` + `check_all.py` | P0/P1 清零、18 项全绿才放行 |
+| 回归 | `build_book_audit.py` + `check_all.py` | P0/P1 清零、19 项全绿才放行 |
 | 豁免 | `novel/settings/check-exemptions.md` | 误报登记，脚本自动并入 |
 
 > 与既有档案关系：判据源 = 29（40 条）/ 30（15 组 49 条）/ 31（本书 vs 热书七维）；

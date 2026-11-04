@@ -45,13 +45,15 @@
 
 ### 1.2 题材 Profile（2026-09-01 新增 · 创作路由必填 · 见 `references/45-creative-routing-and-guardrails.md`）
 
+- **GENRE_PACK（必填）**: `urban-growth` | `romance` | `mystery` | `fantasy` | `historical` | `scifi`（主包必填，可加一个副包；定义见 `references/46-genre-packs.md`）
+  - 未填视为配置不合格，阶段 1 不得进入章节设计；**用户未指定题材时禁止默认悬疑**（无任何线索时按 `urban-growth` 起步并标注 `GENRE_PACK_SOURCE: default`）
 - CORE_PROMISE: `growth` | `bond` | `mystery` | `vibe` | `ensemble`（主 + 可选副）
 - RELATION_WEIGHT: `none` | `subplot` | `dual` | `main`
 - POV_MODE: `single` | `multi` | `omniscient` | `epistolary` | `unreliable`
 - PACING_TONE: `punch` | `cozy` | `slow-burn` | `comedy` | `tragedy` | `restrained`
-- DEVICE: `system` | `power` | `none` | `<自定义>`
+- DEVICE: `system` | `power` | `none` | `<自定义>`（未填缺省 `none`，不再默认系统流）
 - 受保护资产（用户/作者点名不可被门禁修平的段落类型）：______
-- 风格统计升闸项（可选，须证据卡）：______（默认对话比/词频/钩子数均为 WARN）
+- 风格统计升闸项（可选，须证据卡）：______（门禁 [19] 的对话下限/句长/段长/连叙/钩子已为阻断式，见 `references/48-style-quality-spec.md`）
 
 ## 二、层级与文风参数
 - 作品层级：`A` / `B` / `AB`（依据 §层级自检清单判定）

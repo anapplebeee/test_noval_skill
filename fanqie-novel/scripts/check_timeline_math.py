@@ -93,8 +93,9 @@ def main() -> int:
 
     # A. 可解析性
     if not tl_path.exists():
-        warn("timeline.json 不存在——时间线复算未启用（请在 novel/settings/ 建立，schema 见脚本头注释）")
-        return _exit()
+        print("⏭ timeline.json 不存在——时间线复算未执行（本项记为未检查，不计通过；"
+              "schema 见脚本头注释）")
+        return 3
     try:
         data = json.loads(tl_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as e:

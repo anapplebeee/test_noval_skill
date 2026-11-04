@@ -116,7 +116,7 @@
 - proofreader（校对）：三校（逐字对校/本校互证/他校审订）
 
 **工具**：
-- 机器门禁脚本（check_all.py 聚合 18 项 + check_tag_alignment，清单见 SKILL.md 机器门禁表）
+- 机器门禁脚本（check_all.py 聚合 19 项 + check_tag_alignment，清单见 SKILL.md 机器门禁表）
 - editor 算法预审模式（推荐评估前必跑）
 
 **执行清单（editor）**：

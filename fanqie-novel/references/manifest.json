@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "skill": "fanqie-novel",
-  "count": 63,
+  "count": 66,
   "references": [
     {
       "file": "01-story-design.md",
@@ -95,8 +95,8 @@
       "stages": "3/4",
       "title": "能力 15-16 · 设定连续性与章节摘要",
       "lines": 184,
-      "bytes": 13857,
-      "cjk_chars": 3110,
+      "bytes": 13856,
+      "cjk_chars": 3111,
       "headings": 14,
       "qualitative": false,
       "primary_refs": []
@@ -532,10 +532,48 @@
       "stages": "0-4",
       "title": "能力 58 · 创作路由与护栏（意图 / 题材 Profile / HARD·WARN / 审美保护 / 作者终裁）",
       "lines": 191,
-      "bytes": 9733,
+      "bytes": 9924,
       "cjk_chars": 2062,
       "headings": 20,
       "qualitative": true,
+      "primary_refs": []
+    },
+    {
+      "file": "46-genre-packs.md",
+      "capability": "",
+      "stages": "",
+      "title": "46 · 题材包（Genre Packs）",
+      "lines": 126,
+      "bytes": 7948,
+      "cjk_chars": 1861,
+      "headings": 12,
+      "qualitative": false,
+      "primary_refs": [
+        "references/chapter-guide.md"
+      ]
+    },
+    {
+      "file": "47-few-shot-original.md",
+      "capability": "",
+      "stages": "",
+      "title": "47 · 原创 few-shot 示例（8 组）",
+      "lines": 141,
+      "bytes": 8501,
+      "cjk_chars": 2193,
+      "headings": 10,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "48-style-quality-spec.md",
+      "capability": "",
+      "stages": "",
+      "title": "48 · 风格与质量规范（Style & Quality Spec）",
+      "lines": 73,
+      "bytes": 4327,
+      "cjk_chars": 836,
+      "headings": 7,
+      "qualitative": false,
       "primary_refs": []
     },
     {
@@ -627,10 +665,10 @@
       "file": "SKILL-annex-gates.md",
       "capability": "",
       "stages": "",
-      "title": "门禁明细 · 18 项硬闸 + 建议性检查",
-      "lines": 66,
-      "bytes": 4893,
-      "cjk_chars": 739,
+      "title": "门禁明细 · 19 项硬闸 + 建议性检查",
+      "lines": 68,
+      "bytes": 5397,
+      "cjk_chars": 827,
       "headings": 6,
       "qualitative": false,
       "primary_refs": []
@@ -762,9 +800,9 @@
       "capability": "",
       "stages": "",
       "title": "本书配置 novel/settings/book-config.md（模板）",
-      "lines": 322,
-      "bytes": 20713,
-      "cjk_chars": 4324,
+      "lines": 324,
+      "bytes": 21227,
+      "cjk_chars": 4404,
       "headings": 34,
       "qualitative": false,
       "primary_refs": [
@@ -774,6 +812,8 @@
         "references/08-world-system.md",
         "references/41-pre-book-research.md",
         "references/45-creative-routing-and-guardrails.md",
+        "references/46-genre-packs.md",
+        "references/48-style-quality-spec.md",
         "references/anti-ai-flavor.md",
         "references/editor.md"
       ]
@@ -783,9 +823,9 @@
       "capability": "",
       "stages": "",
       "title": "章节写作指南（chapter-guide）",
-      "lines": 278,
-      "bytes": 14244,
-      "cjk_chars": 3466,
+      "lines": 282,
+      "bytes": 14811,
+      "cjk_chars": 3594,
       "headings": 42,
       "qualitative": false,
       "primary_refs": []

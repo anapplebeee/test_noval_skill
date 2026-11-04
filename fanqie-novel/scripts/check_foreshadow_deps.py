@@ -86,8 +86,8 @@ def main() -> int:
 
     dep_path = book / "settings" / "foreshadow-deps.json"
     if not dep_path.exists():
-        print(f"⚠ {dep_path} 不存在——依赖图未启用（跳过，不判失败）")
-        return 0
+        print(f"⏭ {dep_path} 不存在——伏笔依赖图未建立，本项未检查，不计通过")
+        return 3
     try:
         deps = json.loads(dep_path.read_text(encoding="utf-8")).get("deps") or {}
     except (json.JSONDecodeError, OSError) as e:

@@ -1,7 +1,7 @@
 # 能力 15-16 · 设定连续性与章节摘要
 
 > 阶段 6「质量检查」+ 阶段 7「更新资料库」执行。architect 建立台账体系，editor/novelist 维护。
-> 已有 19 个检查脚本（check_all.py 聚合 18 项 + check_tag_alignment 标签一致性）做机械复核；以下为人工台账与摘要标准。
+> 已有系列检查脚本（check_all.py 聚合 19 项 + check_tag_alignment 标签一致性）做机械复核；以下为人工台账与摘要标准。
 
 ## 一、设定连续性管理（能力 15）
 

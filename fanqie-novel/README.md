@@ -11,8 +11,8 @@
 ```
 SKILL.md         ← 技能入口（精简全流程 + 各环节引用路径）
 agents/          ← 7 个角色 Agent（architect / novelist / editor / reader / proofreader / fix-agent / team-lead）
-references/      ← 63 个文件（能力模块 01-45 + 专项规范 + 角色细则 + 模板 + 旧书案例索引；机器索引见 manifest.json）
-scripts/         ← 门禁/编排脚本 + 调研工具（check_all 聚合 18 项门禁 + orchestrator 状态机 + build_context_pack + check_skill + check_skill_health 等，共 64 个 .py）
+references/      ← 66 个文件（能力模块 01-45 + 题材包/原创示例/风格质量规范 46-48 + 专项规范 + 角色细则 + 模板 + 旧书案例索引；机器索引见 manifest.json）
+scripts/         ← 门禁/编排脚本 + 调研工具（check_all 聚合 19 项门禁 + orchestrator 状态机 + build_context_pack + check_skill + check_skill_health 等，共 66 个 .py）
 novel/           ← 每本书的工作区（推荐分离式结构；也支持集中式 book-config.md）
 ```
 
@@ -148,7 +148,7 @@ novel/           ← 每本书的工作区（推荐分离式结构；也支持�
 | `check_foreshadow_ledger.py` | 伏笔台账：超窗/失同步/回收缺章号告警（自动探测 `novel/foreshadowing.md` 表格或列表格式） |
 | `check_dialogue_ratio.py` | 对话占比：文戏章 25%-60% 硬线（前 3 章 ≥25%，全书均值参考 30-50%），战斗章豁免至 15%（`--min/--max` 可调） |
 | `check_dangling_verb.py` | 病句预检：强及物动词悬空 / 话题悬空（「X，有人在设。」）/ 动宾搭配硬伤（规则配「设」）；叙述命中必修复，对白内命中降级提示 |
-| `check_all.py` | 一键聚合 18 项门禁（正文类 + 管线自检 + 摘要台账/时间线/金钱账本三台账复算 + 伏笔依赖图 + 认知边界 + 文本卫生，完整清单见 `SKILL.md` 阶段 4 机器门禁表）：`python check_all.py --all <章节目录> [--book-dir <书目录>]`，全部退出码 0 才算「全绿」；支持 `--json`、`--tags`、`--dialogue-min/--dialogue-max`、`--config`，以及 `--` 按脚本白名单过滤透传（如 `-- --min 3000 --max 5000` 只传给字数脚本） |
+| `check_all.py` | 一键聚合 19 项门禁（正文类 + 管线自检 + 摘要台账/时间线/金钱账本三台账复算 + 伏笔依赖图 + 认知边界 + 文本卫生 + 正文质量硬闸，完整清单见 `SKILL.md` 阶段 4 机器门禁表）：`python check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>]`，全部退出码 0 才算「全绿」；退出码 3 记为 `[SKIP] 未检查`（结论会写明不能视为全绿），加 `--strict-ledgers` 可把缺台账直接判 FAIL；支持 `--json`、`--tags`、`--dialogue-min/--dialogue-max`、`--config`，以及 `--` 按脚本白名单过滤透传（如 `-- --min 3000 --max 5000` 只传给字数脚本） |
 | `check_tag_alignment.py` | 标签-正文一致性：标签（含 `--extra` 同义词）在前 3 章命中检查（命中/警告/未命中）+ 2-3 字高频词统计（无分词库依赖）；合成标签（如「游戏异能」）整词未命中时按 2 字片段弱命中降为警告级；未命中退出码 1（联动 11-market-fit 标签策略） |
 | `check_context_pack.py` | 管线自检门禁：上下文包自身完整性（摘要注入/伏笔噪音/孤儿表格/零内容截断/节号唯一）——管线产出物享受与正文同等的门禁待遇 |
 | `check_summary_quality.py` | 摘要台账质检：表头契约/列数一致/必填字段/信息量下限/章号连续/chapters 对齐——一致性链路单点故障源的门禁 |
@@ -165,8 +165,10 @@ novel/           ← 每本书的工作区（推荐分离式结构；也支持�
 | `fix_dialogue_quotes.py` | 章节对话引号规范化：成对半角直引号还原为全角弯引号（奇数悬空告警）——novelist 交稿自检前必跑，否则 check_dialogue_ratio 统计为 0% |
 | `batch_advance.py` | 量产档（fluent-drafting）批量推进器：orchestrator 十阶段状态机的批处理外壳，逐章推进 pack→draft→language_pass→machine_gates；黄金三章仍走逐章全流程 |
 | `next_beat.py` | 卡文 next-beat 推演：读状态机快照+开放伏笔紧迫度+卷锚点倒计时+近章兑现分布，推荐 ×3 下一步走向（novelist 卡文时调用） |
-| `check_text_hygiene.py` | 正文文本卫生门禁（check_all 第 18 项）：工具链转义事故、Markdown 残留、元符号泄漏——盯「格式」而非「内容」 |
+| `check_text_hygiene.py` | 正文文本卫生门禁（check_all 清单第 18 位）：工具链转义事故、Markdown 残留、元符号泄漏——盯「格式」而非「内容」 |
 | `check_foreshadow_deps.py` | 伏笔依赖图校验（check_all 追加项）：settings/foreshadow-deps.json 的前置依赖完整性/无环/时序一致 |
+| `check_chapter_quality.py` | 正文质量硬闸（check_all 第 19 项）：对话占比低于书配置下限 / 平均句长 / 平均段长 / 单段上限 / 连续无对话段 / 章末 200 字钩子 / AI 套路句 / 段首句尾重复 / 三要素卡（目标-阻碍-代价）缺失，任一命中即 FAIL；口径见 `references/48-style-quality-spec.md` |
+| `measure_prose_metrics.py` | 正文指标导出（A/B 对照专用，不参与门禁）：字数/对话比/句长/段长/连叙/转折密度/钩子/套路句/重复率，支持目录或单文件、`--json` |
 
 > **开篇冷读初筛**：`python scripts/check_opening_retention.py --all novel/chapters --chapters 3 --strict`（前300字行动/人声、前1000字机制词、章末双悬念、事件题章名）。
 >

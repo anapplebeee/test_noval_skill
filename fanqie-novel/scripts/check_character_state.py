@@ -198,8 +198,8 @@ def main():
 
     data = load_state(path)
     if data is None:
-        print(f"角色状态机：未初始化（{path} 不存在）——新书跳过，阶段 7 首次建档后启用。")
-        return 0
+        print(f"⏭ 角色状态机：未初始化（{path} 不存在）——本项未检查，不计通过。")
+        return 3
     if "__parse_error__" in data:
         print(f"角色状态机：JSON 解析失败 - {data['__parse_error__']}")
         return 1
