@@ -134,8 +134,12 @@ def parse_table(path: Path):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         norm = [c.lower() for c in cells]
-        # 每个表格的表头都要重新识别；否则第二个表的表头会被当成数据行
-        if any("id" in c or "编号" in c for c in norm):
+        # 每个表格的表头都要重新识别；否则第二个表的表头会被当成数据行。
+        # 仅在首列为 id/编号/序号 且该行含「内容/描述/埋设/状态」等表头词时才认表头——
+        # 旧实现只查任意单元格含「id/编号」，数据行内容里出现「编号牌」会误触发，
+        # 导致后续数据行整列错位、首行被吞（2026-11-04 验证发现）。
+        if (norm and norm[0] in ("id", "编号", "序号", "no")
+                and any(k in " ".join(norm[1:]) for k in ("内容", "描述", "埋设", "伏笔", "状态"))):
             header_idx = idx
             col_map = {
                 "id": next((i for i, c in enumerate(norm) if "id" in c or "编号" in c), 0),

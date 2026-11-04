@@ -94,7 +94,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 **产出**：`premise.md`。赛道判断 / 热榜拆解 / 热书实证 / 系统流权重 → annex 阶段0清单；开书前实时调研见 `references/41-pre-book-research.md`（能力55·开书强制）。
 
 ### 阶段 1 · 书级设计
-**产出**：`world.md`/`characters.md`/`outline.md`/`power-system.md`/`foreshadowing.md`/`style-guide.md`/`book-config.md`。五层结构 / 期待感 / 世界观 / 人物 / 市场适配 → annex 阶段1清单。
+**产出**：`world.md`/`characters.md`/`outline.md`/`power-system.md`/`foreshadowing.md`/`style-guide.md`/`book-config.md`/`chapter-summaries.md`（6 列表头固定：`章 | 出场人物 | 关键事件 | 兑现点 | 新钩子 | 登记日期`；列名漂移会让门禁 [13] 判 FAIL）。五层结构 / 期待感 / 世界观 / 人物 / 市场适配 → annex 阶段1清单。
 
 ### 阶段 2 · 章节设计
 每章确定：主角想完成什么 / 谁阻止 / 必须作何选择 / 失败失去什么 / 兑现哪个期待 / 局势变化 / 章末新问题。黄金开篇 / 节奏 / 爽点 / 剧情联系 / 中段结尾 → annex 阶段2清单。除非用户要求，不输出内部分析过程。
@@ -139,7 +139,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 阶段 4 · 审核与连载
 
-**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录>`，18 项全部退出码 0 = 全绿。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
+**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录>`，18 项全部退出码 0 = 全绿。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config <书>/settings/book-config.md`；只传 `--config` 时账本类门禁仍会去探 `novel/`，出现「假绿」。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
 
 **主理人调度验证（Director Mode）**：`python scripts/run_director_validation.py --book-dir <书>` 聚合 check_all + check_volume_consistency + build_book_audit + build_narrative_memory --check → `validation-report.md`。
 

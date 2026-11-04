@@ -137,18 +137,23 @@ def summaries_header(text: str):
     lines = text.splitlines()
     for i, l in enumerate(lines):
         s = l.strip()
-        if s.startswith("|") and re.search(r"\|\s*章\s*\|", s):
+        if s.startswith("|") and re.search(r"\|\s*(?:章号|章节|章)\s*\|", s):
             sep = next((x.strip() for x in lines[i + 1:]
                         if x.strip().startswith("|") and re.fullmatch(r"\|[\s\-:|]+\|", x.strip())), "")
             return [s] + ([sep] if sep else [])
     return []
 
 
-def recent_summaries(text: str, n=RECENT_SUMMARIES):
+def recent_summaries(text: str, n=RECENT_SUMMARIES, latest: int | None = None):
     """解析摘要台账数据行；兼容「| ch1 |」与「| 1 |」双格式（2026-08-24 修复：
-    旧实现 startswith("| ch") 对纯数字章号台账永远解析 0 行，静默注入空摘要）。"""
+    旧实现 startswith("| ch") 对纯数字章号台账永远解析 0 行，静默注入空摘要）。
+
+    latest 给定时只保留章号 <= latest 的行——避免在 ch1 的上下文包里注入 ch3-ch5
+    的未来摘要（2026-11-04 验证发现）。"""
     row_re = re.compile(r"^\|\s*(?:ch)?(\d+)\s*\|")
     rows = [l.strip() for l in text.splitlines() if row_re.match(l.strip())]
+    if latest is not None:
+        rows = [r for r in rows if int(row_re.match(r).group(1)) <= latest]
     return rows[-n:]
 
 
@@ -608,7 +613,7 @@ def build_pack(book: Path, ch: int):
     sections.append(("2", f"## 2. 上一章末尾原文（最近 {TAIL_CHARS} 字）\n"
                         + (prev_text[-TAIL_CHARS:] if prev_text else "> 无上一章")))
 
-    rows = recent_summaries(summaries)
+    rows = recent_summaries(summaries, latest=ch - 1)
     if not rows and summaries_format_broken(summaries):
         print(
             "错误: chapter-summaries.md 存在表格数据但解析出 0 行摘要（fail-loud，拒绝静默降级）。\n"
@@ -616,8 +621,8 @@ def build_pack(book: Path, ch: int):
             file=sys.stderr,
         )
         sys.exit(2)
-    head = summaries_header(summaries)
-    body = "\n".join(head + rows) if rows else "> 无摘要"
+    head = summaries_header(summaries) if rows else []
+    body = "\n".join(head + rows) if rows else "> 无前情摘要（本章为首章或台账尚未登记）"
     sections.append(("3", f"## 3. 最近 {RECENT_SUMMARIES} 章摘要\n" + body))
 
     sections.append(("4", "## 4. 开放伏笔 / 期待（本章必须推进、唤醒或回收的债务）\n"

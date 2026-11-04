@@ -263,7 +263,10 @@ def main():
             lines.append(f"   [WARN ] {s} —— {m}")
         rc = 2
     else:
-        lines.append("✅ 体检全绿：三副本一致 / 脚本可跑 / 引用完整 / 文档无漂移")
+        if args.skip_install:
+            lines.append("✅ 体检全绿（三副本一致性检查已跳过）：脚本可跑 / 引用完整 / 文档无漂移")
+        else:
+            lines.append("✅ 体检全绿：三副本一致 / 脚本可跑 / 引用完整 / 文档无漂移")
         rc = 0
     out = "\n".join(lines)
     if args.json:

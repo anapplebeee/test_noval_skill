@@ -12,7 +12,7 @@
 SKILL.md         ← 技能入口（精简全流程 + 各环节引用路径）
 agents/          ← 7 个角色 Agent（architect / novelist / editor / reader / proofreader / fix-agent / team-lead）
 references/      ← 63 个文件（能力模块 01-45 + 专项规范 + 角色细则 + 模板 + 旧书案例索引；机器索引见 manifest.json）
-scripts/         ← 门禁/编排脚本 + 调研工具（check_all 聚合 18 项门禁 + orchestrator 状态机 + build_context_pack + check_skill + check_skill_health 等，共 65 个 .py）
+scripts/         ← 门禁/编排脚本 + 调研工具（check_all 聚合 18 项门禁 + orchestrator 状态机 + build_context_pack + check_skill + check_skill_health 等，共 64 个 .py）
 novel/           ← 每本书的工作区（推荐分离式结构；也支持集中式 book-config.md）
 ```
 

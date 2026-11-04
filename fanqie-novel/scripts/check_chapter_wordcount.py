@@ -398,6 +398,9 @@ def main():
         if not directory:
             print("错误: 使用 --all 时需要指定目录路径")
             return 2
+        if not Path(directory).is_dir():
+            print(f"错误: 章节目录不存在或不是目录: {directory}")
+            return 2
         if len(positional) >= 1:
             pattern = positional[0]
         if len(positional) >= 2:
@@ -419,6 +422,12 @@ def main():
             print("  python check_chapter_wordcount.py --all novel/chapters/volume-1/ --config novel/settings/book-config.md --json")
             return 2
         file_path = positional[0]
+        if not Path(file_path).exists():
+            print(f"错误: 章节文件不存在: {file_path}")
+            return 2
+        if Path(file_path).is_dir():
+            print(f"错误: {file_path} 是目录；单章模式需要一个 .md 文件，批量请用 --all <目录>")
+            return 2
         if len(positional) >= 2:
             min_words = int(positional[1])
         if len(positional) >= 3:
