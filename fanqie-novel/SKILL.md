@@ -35,6 +35,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 | 局部润色 | 语言档案 + 风格锚点 | **不改情节/关系/台账** |
 | 只读审稿 | editor 诊断 + 对应 check | 不改正文 |
 | 连载全流程 | 全角色链 + 门禁 | 受控写入 |
+| 结构同构/仿架构 | **50 结构模板 + 51 曲线 + 52 语言参数** + 两个 measure 脚本 | 新建 `_structure_profile/` 与 `_validation_struct/`，不覆盖既有书 |
 
 细则与 Profile 五维见 `references/45-creative-routing-and-guardrails.md`。简单润色/审稿禁止自动加载立项、全书调研与台账提交。
 
@@ -70,7 +71,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 · `CORE_PROMISE`（成长/关系/谜题/氛围/群像）· `RELATION_WEIGHT` · `POV_MODE` · `PACING_TONE` · `DEVICE`
 
 - 题材包定义见 `references/46-genre-packs.md`；**未填 `GENRE_PACK` 视为配置不合格，阶段 1 不得进入章节设计**。
-- 用户未指定题材时**禁止默认悬疑**：无任何线索时按 `urban-growth` 起步，并标注 `GENRE_PACK_SOURCE: default`。
+- 用户未指定题材时**直接阻断**（不得默认任何题材）：必须让用户显式选择 `urban-growth` / `romance` / `mystery` / `fantasy` / `historical` / `scifi` 之一，写入 `book-config` 的 `GENRE_PACK`；缺该项时正文质量门禁 [19] 直接 FAIL，立项阶段不得进入章节设计。
 - 其余 Profile 未填缺省：`growth + subplot + single + punch + none`（`DEVICE` 不再默认 `system`，避免把无装置题材写成系统流）。
 - 钩子型、对话密度、装置戏、章名公式按**主题材包**走；安静独处、无对白、无 CP、无系统均为合法形态。
 - 对话占比下限、章末钩子类型、兑现点定义以主包为准（`46-genre-packs.md` 第三、四节）。
@@ -145,7 +146,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 ### 阶段 4 · 审核与连载
 
 **机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录> --config <书>/settings/book-config.md`，19 项全部退出码 0 = 全绿。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config`；只传 `--config` 时账本类门禁仍会去探 `novel/`，出现「假绿」。
-**未检查项**：台账缺失时相关门禁返回退出码 3，check_all 标记 `[SKIP] 未检查` 并在结论写明「不能视为全绿」；补齐台账后复跑，或加 `--strict-ledgers` 把缺台账直接判 FAIL。
+**未检查项**：台账缺失时相关门禁返回退出码 3，check_all 默认按 FAIL 处理（`--strict-ledgers` 已设为默认）；逃生开关 `--no-strict-ledgers` 可降级为 `[SKIP] 未检查`，此时结论会写明「不能视为全绿」。
 **正文质量硬闸 [19]**：`check_chapter_quality.py` 阻断对话占比低于书配置下限、平均句长/段长超限、连续叙述过长、章末无钩子、套路句超限、段首/句尾重复、三要素卡缺失；口径见 `references/48-style-quality-spec.md`。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
 
 **主理人调度验证（Director Mode）**：`python scripts/run_director_validation.py --book-dir <书>` 聚合 check_all + check_volume_consistency + build_book_audit + build_narrative_memory --check → `validation-report.md`。
@@ -159,6 +160,22 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 **默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。19 项全绿 + editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
 
 **批量节奏档位**（`book-config.md` §十九 CREATIVE_STRATEGY）：`fluent-drafting` 每10章 / `consistency-first` 每3章 / `auto`（默认）每5章。批量闸口 ≠ 跳过审核：每章仍跑门禁，仅作者介入频率改为"每N章+异常"。
+
+## 结构同构模式（Structure Clone）
+
+当用户要求"锁一本热书 → 拆结构 → 写同构新作"时，走以下六步，**不与上面的五阶段混用**：五阶段保证单章质量，本模式保证全书骨架相似。
+
+1. **结构档案**：只锁一本目标书（题材匹配 > 标题功能密度 > 正文可得性），产出 `_structure_profile/<简写>.md`：分卷/分章、每章 `功能|节拍|钩子|强度|信息差`、关系网、升级曲线、语言参数。口径见 `references/50-structure-template.md`、`51-arc-model.md`、`52-style-profile.md`。
+2. **风格提取卡**：动笔前必须先产出 `settings/style-card.md`，从 2–3 部同题材热作提炼 6–8 条结构与语言模式（≥4 条带数字），作为本次写作的显式约束。模板与判定见 `references/49-style-analysis.md`；未产出卡片不得进入第 4 步。
+3. **逐章映射表**：新书 `outline.md` 用同一张表头，逐章写"原书章 → 新壳事件 → 允许偏差"，外壳替换 ≥6 维（职业/地点/异常物/历史事件/反派/组织）。
+4. **两阶段写作 + 强制修订环**：
+   - 阶段一 · 大纲卡片：每章先写 `reports/<章>-draft-plot.md`，四格齐全：本章目标 / 阻碍 / 代价 / 情绪回报 + 章末钩子；缺一格不得开写正文。
+   - 阶段二 · 分节拍生成：按节拍序列一次只写本章，2–4 句一段，不提前消费下一章功能；语言参数按 `49` 卡片 B 段取值。
+   - 自评：用 `check_chapter_quality.py --report` + `48-style-quality-spec.md` 评分表逐项打分；任一硬项未达 → 只重写该节拍，最多 3 轮；3 轮仍不达则停下报缺口，不降阈值。
+5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 过 [19]。
+6. **修订**：结构分不足 → 先补缺失功能章或纠正顺序（≤3 轮）；文本分超标 → 只重写重合片段，不动骨架。每轮在 `run-log.md` 记录分数与改动。
+
+**红线**：不得复制原文段落、人名、地名、专有名词；引用只用于结构分析，报告须注明"分析依据为公开目录与结构统计，未使用全文复制"。
 
 ## 校验与失败兜底
 
@@ -197,7 +214,7 @@ python scripts/next_beat.py --book-dir novel
 ## 技能架构与索引
 
 - `agents/`：执行人格（architect → novelist → editor → fix-agent → reader → proofreader → team-lead），带 frontmatter；`references/` 同名文件是能力细则，冲突以本 SKILL.md 与 `book-config.md` 红线为准。修复回路：editor/reader 门禁 → `fix-agent.md` 最小修订 → 重跑 → 3 轮仍失败升作者。
-- `references/`：能力档案 01-45 + 专项规范 + 模板；**题材无关内核 + 题材包**：`46-genre-packs.md`（六题材包与选择规则）、`47-few-shot-original.md`（原创正例）、`48-style-quality-spec.md`（正文质量口径，门禁 [19] 的唯一来源）。机器索引 `references/manifest.json`（改动档案后跑 `python scripts/build_reference_manifest.py`）。文件号↔能力号↔阶段映射见 `references/SKILL-annex-capabilities.md`；阶段清单见 `references/SKILL-annex-stages.md`；门禁明细见 `references/SKILL-annex-gates.md`。
+- `references/`：能力档案 01-45 + 专项规范 + 模板；**题材无关内核 + 题材包**：`46-genre-packs.md`（六题材包与选择规则）、`47-few-shot-original.md`（原创正例 10 组 + 反例对照）、`48-style-quality-spec.md`（正文质量口径，门禁 [19] 的唯一来源）、`49-style-analysis.md`（风格提取卡，动笔前置件）、`50-structure-template.md`/`51-arc-model.md`/`52-style-profile.md`（结构同构三件套）。机器索引 `references/manifest.json`（改动档案后跑 `python scripts/build_reference_manifest.py`）。文件号↔能力号↔阶段映射见 `references/SKILL-annex-capabilities.md`；阶段清单见 `references/SKILL-annex-stages.md`；门禁明细见 `references/SKILL-annex-gates.md`。
 - `scripts/`：门禁 `check_*.py`、编排 `orchestrator.py` / `batch_advance.py`、构建 `build_*.py`、调研 `analyze_*.py` / `fetch_*.py`。新增档案统一四段式：判据/铁律 · 量化基线 · 落地清单 · 门禁/检查；定性/理论向档案可缺后两段但须标「定性档案」。
 - `archive/`：已退役的历史协作台账（`archive/2026-11/COORDINATION.md`、`COLLABORATION-AGREEMENT.md`、`COLLABORATION-WORKFLOW.md`），仅供溯源，不参与运行；现行规则以本 SKILL.md 与 `references/` 为准。
 

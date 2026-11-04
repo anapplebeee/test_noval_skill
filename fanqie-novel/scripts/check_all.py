@@ -219,6 +219,9 @@ def run_gap(script: str, extra_args: list, book_dir: str | None, verbose: bool) 
                 "warnings": 0, "tail": f"无法运行子脚本: {e}"}
 
 
+DEFAULT_STRICT_LEDGERS = True  # 模块级默认值，供测试断言（CLI 默认严格）
+
+
 def main() -> int:
     args = sys.argv[1:]
     if "--help" in args or "-h" in args:
@@ -230,7 +233,7 @@ def main() -> int:
     tags = None
     book_dir = None
     extended = False
-    strict_ledgers = False
+    strict_ledgers = DEFAULT_STRICT_LEDGERS  # 默认严格：台账缺失即 FAIL（逃生开关 --no-strict-ledgers）
     raw_extra = []
     dialogue_extra = []
     wordcount_extra = []
@@ -288,6 +291,8 @@ def main() -> int:
             extended = True
         elif a == "--strict-ledgers":
             strict_ledgers = True
+        elif a == "--no-strict-ledgers":
+            strict_ledgers = False
         elif a == "--":
             raw_extra = args[i + 1:]
             break
@@ -310,6 +315,7 @@ def main() -> int:
         print("            [--dialogue-min 25] [--dialogue-max 60] [--config book-config.md]")
         print("            [--book-dir 书目录]  # 传递给自动探测型子脚本（伏笔/状态机/豁免/字数配置）")
         print("            [--extended]       # 额外运行 G1-G6 gap 建议性门禁（不计入 19 项硬闸）")
+        print("            [--no-strict-ledgers]  # 逃生开关：台账缺失降级为「未检查」而非 FAIL（默认严格）")
         print("            [-- <extra args>]  # 按脚本选项白名单过滤后透传")
         return 2
 
@@ -433,7 +439,7 @@ def main() -> int:
     n_skip = sum(1 for r in results if r.get("skipped"))
     if all_ok and n_skip:
         print(f"结果: {len(results)} 项中 {len(results) - n_skip} 项 PASS、{n_skip} 项未检查（台账缺失）"
-              f"—— 不能视为全绿；补齐台账或加 --strict-ledgers 复跑。")
+              f"—— 不能视为全绿；补齐台账后复跑（默认严格模式已把缺台账判 FAIL，可用 --no-strict-ledgers 降级）。")
     elif all_ok:
         print(f"结果: check_all 全绿 —— {len(results)} 项核心检查全部通过。")
     else:

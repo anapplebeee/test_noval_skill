@@ -46,7 +46,7 @@
 ### 1.2 题材 Profile（2026-09-01 新增 · 创作路由必填 · 见 `references/45-creative-routing-and-guardrails.md`）
 
 - **GENRE_PACK（必填）**: `urban-growth` | `romance` | `mystery` | `fantasy` | `historical` | `scifi`（主包必填，可加一个副包；定义见 `references/46-genre-packs.md`）
-  - 未填视为配置不合格，阶段 1 不得进入章节设计；**用户未指定题材时禁止默认悬疑**（无任何线索时按 `urban-growth` 起步并标注 `GENRE_PACK_SOURCE: default`）
+  - 未填视为配置不合格，阶段 1 不得进入章节设计；**用户未指定题材时直接阻断，不得默认任何题材**（必须让用户显式选择六个题材包之一后填写）
 - CORE_PROMISE: `growth` | `bond` | `mystery` | `vibe` | `ensemble`（主 + 可选副）
 - RELATION_WEIGHT: `none` | `subplot` | `dual` | `main`
 - POV_MODE: `single` | `multi` | `omniscient` | `epistolary` | `unreliable`

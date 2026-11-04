@@ -56,6 +56,19 @@ HOOK_SIGNALS = [
     "血", "枪", "刀", "声音", "脚步声", "谁", "为什么", "还没", "明天", "三天",
     "账本", "钥匙", "照片", "名字", "名单", "录像", "监控", "背后", "低头看",
 ]
+TURN_WORDS = re.compile(r"(?:但|却|然而|反而|偏偏|结果|不料|没想到|谁知|才|终于)")
+RUBRIC_MIN = 75
+# 数值化 rubric（0-100）：每维二值给分，缺一项即扣满该维权重
+RUBRIC_WEIGHTS = {
+    "对话区间": 20,
+    "句长段长": 15,
+    "连叙密度": 10,
+    "章末钩子": 15,
+    "三要素卡": 20,
+    "套路句": 10,
+    "句式重复": 5,
+    "转折密度": 5,
+}
 
 
 def cjk_len(text: str) -> int:
@@ -70,13 +83,19 @@ def strip_md(text: str) -> str:
 QUOTE_RE = re.compile(r"[“\"「『]([^”\"」』]{1,500})[”\"」』]")
 
 
+GENRE_PACKS = {"urban-growth", "romance", "mystery", "fantasy", "historical", "scifi"}
+
+
 def read_config(path: Path | None):
-    """从 book-config.md 读取口径；缺失则用默认。"""
+    """从 book-config.md 读取口径与题材包；缺失则用默认口径但题材判 FAIL。"""
     cfg = {"dialogue": DIALOGUE_DEFAULT, "sentence_max": SENTENCE_MAX,
-           "para_avg_max": PARA_AVG_MAX, "para_max": PARA_MAX}
+           "para_avg_max": PARA_AVG_MAX, "para_max": PARA_MAX, "genre": None}
     if not path or not path.exists():
         return cfg, False
     text = path.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"GENRE_PACK[^\n:：]{0,12}[:：]\s*[`*]*([a-z][a-z-]+)", text)
+    if m:
+        cfg["genre"] = m.group(1).lower()
     m = re.search(r"对话(?:占比|比例|比)?[^\d\n]{0,10}(\d{1,2})\s*(?:-|~|–|—|至)\s*(\d{1,2})\s*%", text)
     if not m:
         m = re.search(r"对话[^\n]{0,14}?(\d{1,2})\s*%\s*[-~至]\s*(\d{1,2})\s*%", text)
@@ -120,6 +139,10 @@ def analyze(text: str, cfg: dict, report_path: Path | None):
     hook = ("？" in tail) or ("?" in tail) or any(s in tail for s in HOOK_SIGNALS)
     hook_word = next((s for s in HOOK_SIGNALS if s in tail), "？" if "？" in tail else "")
 
+    # 转折密度只统计叙述段（对话内的"却/才"是口语，不计入叙述转折）
+    narration_only = QUOTE_RE.sub("", body)
+    turn_density = round(len(TURN_WORDS.findall(narration_only)) / total * 1000, 2) if total else 0.0
+
     ban_hits = {}
     for w in BAN_ABSOLUTE:
         n = body.count(w)
@@ -156,8 +179,21 @@ def analyze(text: str, cfg: dict, report_path: Path | None):
     has_block = bool(re.search(r"阻碍|阻力", card_text))
     has_cost = bool(re.search(r"代价", card_text))
 
-    fails = []
     lo, hi = cfg["dialogue"]
+    dims = {
+        "对话区间": lo <= ratio <= hi,
+        "句长段长": avg_sentence <= cfg["sentence_max"] and avg_para <= cfg["para_avg_max"] and max_para <= cfg["para_max"],
+        "连叙密度": best_run < NARRATION_RUN,
+        "章末钩子": hook,
+        "三要素卡": bool(card) and has_goal and has_block and has_cost,
+        "套路句": not ban_hits,
+        "句式重复": not open_dup and not end_dup,
+        "转折密度": turn_density >= 1.0,
+    }
+    rubric = sum(RUBRIC_WEIGHTS[k] for k, ok in dims.items() if ok)
+    rubric_lost = [k for k, ok in dims.items() if not ok]
+
+    fails = []
     if ratio < lo:
         fails.append(f"对话占比 {ratio:.1f}% < 下限 {lo}%")
     elif ratio > hi:
@@ -184,13 +220,16 @@ def analyze(text: str, cfg: dict, report_path: Path | None):
         miss = [n for n, ok in (("目标", has_goal), ("阻碍", has_block), ("代价", has_cost)) if not ok]
         if miss:
             fails.append(f"三要素卡缺少：{'/'.join(miss)}")
+    if rubric < RUBRIC_MIN:
+        fails.append(f"rubric {rubric}/100 < 阈值 {RUBRIC_MIN}（失分维度：{'/'.join(rubric_lost)}）")
 
     return {
         "total": total, "dialogue": dialogue, "ratio": round(ratio, 1),
         "avg_sentence": round(avg_sentence, 1), "avg_para": round(avg_para, 1),
         "max_para": max_para, "narration_run": best_run, "hook": hook, "hook_word": hook_word,
         "ban_hits": ban_hits, "open_dup": open_dup, "end_dup": end_dup,
-        "card": bool(card), "fails": fails,
+        "card": bool(card), "fails": fails, "rubric": rubric, "rubric_lost": rubric_lost,
+        "turn_density": turn_density,
     }
 
 
@@ -254,6 +293,14 @@ def main() -> int:
     cfg, cfg_ok = read_config(cfg_path)
     if not cfg_ok:
         print(f"⚠ 未读到书配置（{cfg_path}）——按内置默认口径判定")
+    genre = cfg.get("genre")
+    genre_msg = None
+    if not genre:
+        genre_msg = ("未指定题材：book-config 缺少 GENRE_PACK（必填）。必须显式选择 "
+                     + " / ".join(sorted(GENRE_PACKS))
+                     + " 之一，本 skill 不再提供默认题材。")
+    elif genre not in GENRE_PACKS:
+        genre_msg = f"GENRE_PACK「{genre}」非法，必须是 " + " / ".join(sorted(GENRE_PACKS)) + " 之一"
 
     results = []
     for f in sorted(ch_dir.glob("*.md")):
@@ -262,6 +309,9 @@ def main() -> int:
             continue
         res = analyze(text, cfg, find_card(book_dir, f.stem))
         res["chapter"] = f.name
+        res["genre"] = genre
+        if genre_msg:
+            res["fails"].insert(0, genre_msg)
         results.append(res)
 
     if not results:
@@ -278,11 +328,14 @@ def main() -> int:
     print("正文质量硬闸 · 对话/句长/段长/叙述密度/钩子/套路句/三要素")
     print("=" * 64)
     print(f"口径：对话 {cfg['dialogue'][0]}-{cfg['dialogue'][1]}% · 句长 ≤{cfg['sentence_max']} · "
-          f"段均 ≤{cfg['para_avg_max']} · 单段 ≤{cfg['para_max']} · 连叙 ≤{NARRATION_RUN - 1} 段")
+          f"段均 ≤{cfg['para_avg_max']} · 单段 ≤{cfg['para_max']} · 连叙 ≤{NARRATION_RUN - 1} 段 · "
+          f"rubric ≥{RUBRIC_MIN}")
+    print(f"题材包：{genre or '未指定（FAIL）'}")
     for r in results:
         mark = "✅" if not r["fails"] else "❌"
         print(f"{mark} {r['chapter']:<12} 对话 {r['ratio']:>5.1f}% | 句长 {r['avg_sentence']:>5.1f} | "
-              f"段均 {r['avg_para']:>5.1f} | 连叙 {r['narration_run']} | 钩子 {'有' if r['hook'] else '无'}")
+              f"段均 {r['avg_para']:>5.1f} | 连叙 {r['narration_run']} | 钩子 {'有' if r['hook'] else '无'} | "
+              f"转折 {r['turn_density']:>4.1f}/千字 | rubric {r['rubric']}")
         for msg in r["fails"]:
             print(f"     - {msg}")
     if want_report:

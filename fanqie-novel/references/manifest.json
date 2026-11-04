@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "skill": "fanqie-novel",
-  "count": 66,
+  "count": 70,
   "references": [
     {
       "file": "01-story-design.md",
@@ -544,8 +544,8 @@
       "stages": "",
       "title": "46 · 题材包（Genre Packs）",
       "lines": 126,
-      "bytes": 7948,
-      "cjk_chars": 1861,
+      "bytes": 7991,
+      "cjk_chars": 1888,
       "headings": 12,
       "qualitative": false,
       "primary_refs": [
@@ -556,11 +556,11 @@
       "file": "47-few-shot-original.md",
       "capability": "",
       "stages": "",
-      "title": "47 · 原创 few-shot 示例（8 组）",
-      "lines": 141,
-      "bytes": 8501,
-      "cjk_chars": 2193,
-      "headings": 10,
+      "title": "47 · 原创 few-shot 示例（10 组正例 + 2 组反例对照）",
+      "lines": 217,
+      "bytes": 13443,
+      "cjk_chars": 3481,
+      "headings": 17,
       "qualitative": false,
       "primary_refs": []
     },
@@ -573,6 +573,54 @@
       "bytes": 4327,
       "cjk_chars": 836,
       "headings": 7,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "49-style-analysis.md",
+      "capability": "",
+      "stages": "",
+      "title": "49 · 风格提取卡（写作前的强制前置件）",
+      "lines": 63,
+      "bytes": 3526,
+      "cjk_chars": 730,
+      "headings": 10,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "50-structure-template.md",
+      "capability": "",
+      "stages": "",
+      "title": "50 · 结构骨架模板（可参数化）",
+      "lines": 86,
+      "bytes": 6999,
+      "cjk_chars": 1582,
+      "headings": 7,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "51-arc-model.md",
+      "capability": "",
+      "stages": "",
+      "title": "51 · 升级曲线与信息差模型",
+      "lines": 69,
+      "bytes": 3993,
+      "cjk_chars": 789,
+      "headings": 8,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "52-style-profile.md",
+      "capability": "",
+      "stages": "",
+      "title": "52 · 语言参数档案（Style Profile）",
+      "lines": 75,
+      "bytes": 4180,
+      "cjk_chars": 837,
+      "headings": 9,
       "qualitative": false,
       "primary_refs": []
     },
@@ -667,8 +715,8 @@
       "stages": "",
       "title": "门禁明细 · 19 项硬闸 + 建议性检查",
       "lines": 68,
-      "bytes": 5397,
-      "cjk_chars": 827,
+      "bytes": 5429,
+      "cjk_chars": 834,
       "headings": 6,
       "qualitative": false,
       "primary_refs": []
@@ -801,8 +849,8 @@
       "stages": "",
       "title": "本书配置 novel/settings/book-config.md（模板）",
       "lines": 324,
-      "bytes": 21227,
-      "cjk_chars": 4404,
+      "bytes": 21224,
+      "cjk_chars": 4417,
       "headings": 34,
       "qualitative": false,
       "primary_refs": [

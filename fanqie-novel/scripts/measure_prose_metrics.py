@@ -24,11 +24,29 @@ from check_chapter_quality import analyze, read_config, find_card  # noqa: E402
 TURN_WORDS = r"(?:但|却|然而|反而|偏偏|结果|不料|没想到|谁知|才|终于)"
 
 
+def extra_metrics(text: str, res: dict) -> dict:
+    """补充 A/B 维度：句长分布 / 对话轮次 / 比喻与修饰密度。"""
+    body = re.sub(r"^#.*$", "", text, flags=re.M)
+    sentences = [s for s in re.split(r"[。！？!?…\n]+", body) if len(re.findall(r"[\u4e00-\u9fff]", s)) >= 2]
+    lens = sorted(len(re.findall(r"[\u4e00-\u9fff]", s)) for s in sentences)
+    p90 = lens[min(len(lens) - 1, int(len(lens) * 0.9))] if lens else 0
+    quotes = re.findall(r"[“\"「『]([^”\"」』]{1,500})[”\"」』]", body)
+    total = res["total"] or 1
+    return {
+        "sentence_p90": p90,
+        "dialogue_turns": len(quotes),
+        "avg_turn_len": round(sum(len(re.findall(r"[\u4e00-\u9fff]", q)) for q in quotes) / len(quotes), 1) if quotes else 0.0,
+        "metaphor_density": round(len(re.findall(r"像|仿佛|如同|宛如|好似", body)) / total * 1000, 2),
+        "modifier_density": round(len(re.findall(r"[\u4e00-\u9fff]的", body)) / total * 1000, 2),
+    }
+
+
 def metrics_one(f: Path, cfg: dict, book_dir: Path | None) -> dict:
     text = f.read_text(encoding="utf-8", errors="replace")
     res = analyze(text, cfg, find_card(book_dir, f.stem) if book_dir else None)
     turns = len(re.findall(TURN_WORDS, re.sub(r"[“\"「][^”\"」]*[”\"」]", "", text)))
     res["turn_density"] = round(turns / (res["total"] / 1000), 1) if res["total"] else 0.0
+    res.update(extra_metrics(text, res))
     res["chapter"] = f.name
     return res
 

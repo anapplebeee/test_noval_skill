@@ -7,7 +7,7 @@
 ## 一 · 判据与铁律
 
 - 19 项为**硬闸**，任一非 0 退出码即未通过；`--extended` 才附带建议性检查（不参与判定）。
-- **退出码 3 = 未检查**：台账/状态文件缺失时相关脚本不判通过，check_all 标 `[SKIP]` 并在结论写明「不能视为全绿」；加 `--strict-ledgers` 可将缺台账直接判 FAIL。
+- **退出码 3 = 未检查**：台账/状态文件缺失时相关脚本不判通过；`check_all` 默认严格（缺台账直接判 FAIL），逃生开关 `--no-strict-ledgers` 降级为 `[SKIP]` 并在结论写明「不能视为全绿」。
 - 未初始化角色状态机（`novel/state/characters.json` 不存在）时 `check_character_state.py` 返回 3（未检查），不再计为通过。
 - 门禁 [6] 对话占比是**诊断** WARN；门禁 [19] 的对话下限是**阻断** FAIL，口径以 book-config `对话比` 为准（见 `48-style-quality-spec.md`）。
 - 人工确认过的设计性告警走 `novel/settings/check-exemptions.md`，按 `## <脚本名>` 分组、条目 `- 名称——理由`。

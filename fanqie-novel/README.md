@@ -148,7 +148,7 @@ novel/           ← 每本书的工作区（推荐分离式结构；也支持�
 | `check_foreshadow_ledger.py` | 伏笔台账：超窗/失同步/回收缺章号告警（自动探测 `novel/foreshadowing.md` 表格或列表格式） |
 | `check_dialogue_ratio.py` | 对话占比：文戏章 25%-60% 硬线（前 3 章 ≥25%，全书均值参考 30-50%），战斗章豁免至 15%（`--min/--max` 可调） |
 | `check_dangling_verb.py` | 病句预检：强及物动词悬空 / 话题悬空（「X，有人在设。」）/ 动宾搭配硬伤（规则配「设」）；叙述命中必修复，对白内命中降级提示 |
-| `check_all.py` | 一键聚合 19 项门禁（正文类 + 管线自检 + 摘要台账/时间线/金钱账本三台账复算 + 伏笔依赖图 + 认知边界 + 文本卫生 + 正文质量硬闸，完整清单见 `SKILL.md` 阶段 4 机器门禁表）：`python check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>]`，全部退出码 0 才算「全绿」；退出码 3 记为 `[SKIP] 未检查`（结论会写明不能视为全绿），加 `--strict-ledgers` 可把缺台账直接判 FAIL；支持 `--json`、`--tags`、`--dialogue-min/--dialogue-max`、`--config`，以及 `--` 按脚本白名单过滤透传（如 `-- --min 3000 --max 5000` 只传给字数脚本） |
+| `check_all.py` | 一键聚合 19 项门禁（正文类 + 管线自检 + 摘要台账/时间线/金钱账本三台账复算 + 伏笔依赖图 + 认知边界 + 文本卫生 + 正文质量硬闸，完整清单见 `SKILL.md` 阶段 4 机器门禁表）：`python check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>]`，全部退出码 0 才算「全绿」；台账缺失默认直接判 FAIL（严格模式为默认），`--no-strict-ledgers` 可降级为 `[SKIP] 未检查`（结论会写明不能视为全绿）；支持 `--json`、`--tags`、`--dialogue-min/--dialogue-max`、`--config`，以及 `--` 按脚本白名单过滤透传（如 `-- --min 3000 --max 5000` 只传给字数脚本） |
 | `check_tag_alignment.py` | 标签-正文一致性：标签（含 `--extra` 同义词）在前 3 章命中检查（命中/警告/未命中）+ 2-3 字高频词统计（无分词库依赖）；合成标签（如「游戏异能」）整词未命中时按 2 字片段弱命中降为警告级；未命中退出码 1（联动 11-market-fit 标签策略） |
 | `check_context_pack.py` | 管线自检门禁：上下文包自身完整性（摘要注入/伏笔噪音/孤儿表格/零内容截断/节号唯一）——管线产出物享受与正文同等的门禁待遇 |
 | `check_summary_quality.py` | 摘要台账质检：表头契约/列数一致/必填字段/信息量下限/章号连续/chapters 对齐——一致性链路单点故障源的门禁 |

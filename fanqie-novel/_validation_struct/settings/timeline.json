@@ -1,0 +1,10 @@
+{
+  "anchor_date": "2026-11-04",
+  "events": [
+    {"chapter": 1, "date": "2026-11-04", "day_offset": 0, "note": "第1夜 01:47 首次目击灯号"},
+    {"chapter": 2, "date": "2026-11-05", "day_offset": 1, "note": "第2-4夜 连续记录灯号"},
+    {"chapter": 3, "date": "2026-11-08", "day_offset": 4, "note": "第5夜 对视与监控异常"},
+    {"chapter": 4, "date": "2026-11-08", "day_offset": 4, "note": "凌晨 03:12 老聂短信，04:06 保安室谈话"},
+    {"chapter": 5, "date": "2026-11-08", "day_offset": 4, "note": "上午 09:00 查档，中午 12:07 江堤实拍"}
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "book": "阴司簿（v3）",
+  "schema_version": 1,
+  "updated_chapter": 6,
+  "characters": {
+    "林昭": {
+      "role": "protagonist",
+      "status": "active",
+      "physical": {
+        "injuries": ["左手无名指冻伤，ch04 触碰尸体后持续"],
+        "fatigue": "exhausted",
+        "carried_items": ["殡仪馆工作证", "白手套", "老式钥匙"],
+        "appearance_change": "眼下青黑，ch05 起加深"
+      },
+      "emotional": {
+        "current": "被旧案反噬的恐惧里夹着一种近乎固执的确定：照片上的人他见过",
+        "trigger": "读取到死者喊自己的名字；苏晴出示十年前合照",
+        "since_chapter": 6,
+        "evidence": "他把照片翻过来，背面那行字他认得。"
+      },
+      "goals": {
+        "active": "查清无名女尸身份，弄清她为什么在死前喊自己的名字，同时不被馆里发现能力",
+        "blocked_by": "苏晴的调查、老周的阻拦、监控与登记本的双重记录",
+        "since_chapter": 6
+      },
+      "finance": {"cash": 320, "bank": 12117, "since_chapter": 6},
+      "knowledge": [
+        {"fact": "触碰尸体可读取死者最后三十秒，代价是体温骤降与手指短暂失去知觉", "since_chapter": 4, "evidence": "ch004 他摘下手套时指尖是青的"},
+        {"fact": "无名女尸不在当夜登记本上，柜位却在断电后自动显示为三号", "since_chapter": 4, "evidence": "ch004 登记本最后一行停在二号"},
+        {"fact": "三年前五号柜案死者与无名女尸同名", "since_chapter": 5, "evidence": "ch005 档案室登记本"},
+        {"fact": "老周十年前签过一张尸体移交单，收件栏是空的", "since_chapter": 6, "evidence": "ch006 老周从抽屉里拿出复印件"}
+      ],
+      "secrets_known": [
+        {"secret": "林昭拥有读尸能力", "since_chapter": 4, "evidence": "ch004 苏晴看见他摘手套后手指发青"},
+        {"secret": "老周十年前参与过一次未登记的移交", "since_chapter": 6, "evidence": "ch006 老周自己承认"}
+      ],
+      "relationships": {
+        "苏晴": "同事，信任出现裂缝但仍在合作",
+        "老周": "上下级，尊敬里开始有了防备"
+      },
+      "location": {"current": "殡仪馆冷藏间", "since_chapter": 6}
+    },
+    "苏晴": {
+      "role": "lead",
+      "status": "active",
+      "physical": {"injuries": [], "fatigue": "tired", "carried_items": ["记录本", "旧照片"], "appearance_change": "头发扎得更紧"},
+      "emotional": {"current": "怀疑被证实后的冷静，以及被隐瞒的恼火", "trigger": "看见林昭手指发青；查到同名死者", "since_chapter": 6, "evidence": "她只说了一句：你早该告诉我。"},
+      "goals": {"active": "查清三年前五号柜案与当前无名尸的关联", "blocked_by": "馆里不配合调档；林昭隐瞒", "since_chapter": 5},
+      "knowledge": [
+        {"fact": "林昭能读尸", "since_chapter": 4, "evidence": "ch004 冷藏间"},
+        {"fact": "无名女尸与三年前五号柜案死者同名", "since_chapter": 5, "evidence": "ch005 档案室"}
+      ],
+      "relationships": {"林昭": "搭档，信任受损"},
+      "location": {"current": "档案室", "since_chapter": 5}
+    },
+    "老周": {
+      "role": "support",
+      "status": "active",
+      "physical": {"injuries": [], "fatigue": "normal", "carried_items": ["一串旧钥匙", "搪瓷缸"], "appearance_change": "背更驼了"},
+      "emotional": {"current": "秘密被翻出后的疲惫，没有辩解", "trigger": "林昭拿出移交单复印件", "since_chapter": 6, "evidence": "他坐在塑料凳上，很久没说话。"},
+      "goals": {"active": "把十年前的事说清楚，保住殡仪馆", "blocked_by": "移交单收件人已死", "since_chapter": 6},
+      "knowledge": [
+        {"fact": "十年前有一具尸体被私下移交给一个不留姓名的人", "since_chapter": 6, "evidence": "ch006 移交单"}
+      ],
+      "relationships": {"林昭": "师徒，开始坦白"},
+      "location": {"current": "殡仪馆值班室", "since_chapter": 6}
+    }
+  }
+}
