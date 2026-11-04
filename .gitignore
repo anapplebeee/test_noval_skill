@@ -4,6 +4,9 @@
 # 兼容联结：原热书语料路径，已物理迁至 fanqie-novel/corpus/fanqie-hot
 /fanqie-hot/
 
+# 外置热书语料库（2026-11-04 从 fanqie-novel/corpus 外迁，62 MB，不入库）
+/fanqie-novel-corpus/
+
 # IDE / 运行缓存
 /.opencode/
 /.workbuddy/

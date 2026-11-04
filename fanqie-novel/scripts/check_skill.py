@@ -38,8 +38,10 @@ def read(p):
 def collect_issues():
     issues = []
 
-    # 1. path refs
+    # 1. path refs（plugin.json 为可选文件；缺失时跳过，不阻断自检）
     for p in MD_FILES + [ROOT / ".codebuddy-plugin" / "plugin.json"]:
+        if not p.exists():
+            continue
         text = read(p)
         for m in PATH_RE.finditer(text):
             raw = m.group(1)
@@ -133,7 +135,8 @@ def smoke_issues():
     # 上下文包生成冒烟（存在书工作区时）
     if (ROOT / "novel" / "settings" / "book-config.md").exists():
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "build_context_pack.py"), "--chapter", "1", "--stdout"],
+            [sys.executable, str(ROOT / "scripts" / "build_context_pack.py"), "--chapter", "1", "--stdout",
+             "--book-dir", str(ROOT / "novel")],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         if proc.returncode != 0:

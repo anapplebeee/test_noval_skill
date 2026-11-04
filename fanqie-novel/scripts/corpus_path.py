@@ -4,15 +4,16 @@
 corpus_path.py — 热书语料库路径统一解析（单一事实源）
 
 背景：语料库原为仓库外绝对路径 `X:/doc/fanqie-hot`，2026-08-28 随仓库迁移至
-`<skill 根目录>/corpus/fanqie-hot`；原路径保留为目录联结（junction）做向后兼容，
-使已安装的 skill 副本与外部项目不受影响。此前 7 个脚本各自硬编码盘符，
-换机器/换盘即失效，故收敛为本模块。
+`<skill 根目录>/corpus/fanqie-hot`；2026-11-04 因体积（62 MB / 3402 文件）再次外迁至
+`X:/doc/fanqie-novel-corpus/fanqie-hot`，原 `X:/doc/fanqie-hot` 保留为目录联结（junction）
+做向后兼容。此前 7 个脚本各自硬编码盘符，换机器/换盘即失效，故收敛为本模块。
 
 解析顺序（先命中先用）：
   1. 环境变量 FANQIE_HOT_DIR —— 显式指定优先
-  2. <skill 根目录>/corpus/fanqie-hot —— 语料已随仓库迁移，优先仓库内
-  3. 历史绝对路径 X:/doc/fanqie-hot —— 向后兼容（迁移后该处为目录联结，仍可用）
-  4. 兜底返回仓库内路径（便于报错信息指向预期位置）
+  2. <skill 根目录>/corpus/fanqie-hot —— 兼容仍随仓库分发的旧副本
+  3. <skill 上级目录>/fanqie-novel-corpus/fanqie-hot —— 2026-11 外迁后的默认位置
+  4. 历史绝对路径 X:/doc/fanqie-hot —— 向后兼容（迁移后该处为目录联结，仍可用）
+  5. 兜底返回外迁路径（便于报错信息指向预期位置）
 
 用法（脚本内）：
     from corpus_path import default_hot_dir
@@ -28,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IN_REPO = ROOT / "corpus" / "fanqie-hot"
+EXTERNAL = ROOT.parent / "fanqie-novel-corpus" / "fanqie-hot"
 LEGACY = ("X:/doc/fanqie-hot",)
 
 
@@ -38,10 +40,12 @@ def default_hot_dir() -> str:
         return env
     if IN_REPO.is_dir():
         return str(IN_REPO)
+    if EXTERNAL.is_dir():
+        return str(EXTERNAL)
     for p in LEGACY:
         if os.path.isdir(p):
             return p
-    return str(IN_REPO)
+    return str(EXTERNAL)
 
 
 def main() -> int:

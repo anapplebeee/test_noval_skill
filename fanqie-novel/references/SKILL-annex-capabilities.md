@@ -31,6 +31,7 @@
 | `references/14-hot-rank-dissection.md` | 24 | 热榜拆解报告（立项固定产出物） | 0 |
 | `references/26-category-craft.md` | ~~29~~ | ~~爆款赛道模板库~~ | ~~已停用→40~~ |
 | `references/16-girls-channel-craft.md` | 30 | 女频情感流创作 | 1 |
+| `references/45-creative-routing-and-guardrails.md` | 58 | 创作路由与护栏（意图/Profile/HARD·WARN/审美保护/作者终裁） | 0-4 |
 | `references/17-audio-first-writing.md` | 31 | 听书优先创作（创作侧五准则） | 3 |
 | `references/18-data-ledger.md` | 32 | 运营数据台账 | 4 |
 | `references/19-model-ai-flavors.md` | 33 | 模型专属 AI 腔速查 + 换模型流程 | 3/4 |

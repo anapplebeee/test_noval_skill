@@ -14,7 +14,7 @@
   ⑧ 校对报告存在→advance，否则 force 记录「量产档抽查制」；
   ⑨ 解析剧情稿头部 meta 行执行 ledger 一条龙；
   ⑩ advance published。
-任何一步校验失败 → 该章停住、打印原因、继续下一章（不中断批次）。
+任何一步校验失败 → **默认首错即停**（返回码 1）；`--continue` 才继续下一章。
 
 剧情稿 meta 行格式（置于文件末尾，每行一条）：
   META-CHARS: 陈默、王婶
@@ -28,6 +28,7 @@
 用法:
     python scripts/batch_advance.py --chapter 4 --to 9 --book-dir novel-bz
     python scripts/batch_advance.py --chapter 4 --with-reader   # 本章保留读者门
+    python scripts/batch_advance.py --chapter 4 --to 9 --book-dir novel --continue
 """
 import argparse
 import datetime as dt
@@ -240,6 +241,10 @@ def _adv(book, n, stage, artifact=None, report=None):
 
 
 def _adv_force(book, n, stage, note=""):
+    note = (note or "").strip()
+    if not note:
+        print(f"❌ _adv_force({stage}) 拒绝：force 必须有非空授权原因")
+        return False
     class A:
         pass
     a = A()
@@ -265,12 +270,25 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="量产档批量推进器")
     ap.add_argument("--chapter", type=int, required=True)
     ap.add_argument("--to", type=int, default=None)
-    ap.add_argument("--book-dir", default=None)
+    ap.add_argument("--book-dir", default=None,
+                    help="书目录（必填，或设置 FANQIE_BOOK_DIR）")
     ap.add_argument("--with-reader", action="store_true")
+    ap.add_argument("--continue", dest="continue_on_error", action="store_true",
+                    help="某章失败后继续后续章（默认首错即停）")
     args = ap.parse_args()
-    book = Path(args.book_dir) if args.book_dir else (
-        Path(os.environ["FANQIE_BOOK_DIR"]) if os.environ.get("FANQIE_BOOK_DIR")
-        else SCRIPTS_DIR.parent / "novel")
+    if args.book_dir:
+        book = Path(args.book_dir).resolve()
+        if not book.exists():
+            print(f"❌ --book-dir 不存在: {book}")
+            return 2
+    elif os.environ.get("FANQIE_BOOK_DIR"):
+        book = Path(os.environ["FANQIE_BOOK_DIR"]).resolve()
+        if not book.exists():
+            print(f"❌ FANQIE_BOOK_DIR 不存在: {book}")
+            return 2
+    else:
+        print("❌ 必须显式 --book-dir 或设置 FANQIE_BOOK_DIR（禁止静默回落 novel/）")
+        return 2
     end = args.to or args.chapter
     done, stopped = [], []
     for n in range(args.chapter, end + 1):
@@ -279,12 +297,19 @@ def main() -> int:
                 done.append(n)
             else:
                 stopped.append(n)
+                if not args.continue_on_error:
+                    print(f"\n❌ ch{n:03d} 失败，首错即停（--continue 可改为继续批次）")
+                    break
         except SystemExit:
             stopped.append(n)
+            if not args.continue_on_error:
+                print(f"\n❌ ch{n:03d} 异常退出，首错即停")
+                break
     print("\n" + "=" * 60)
     print(f"批次完成：发布 {done}")
     if stopped:
-        print(f"停在中途：{stopped}（按上方原因处理后重跑同区间）")
+        print(f"停在中途：{stopped}（处理原因后重跑同区间；返回码 1）")
+        return 1
     return 0
 
 

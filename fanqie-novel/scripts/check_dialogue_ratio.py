@@ -1,28 +1,23 @@
 # -*- coding: utf-8 -*-
-"""对话占比检查（fanqie-novel · 去 AI 味）
+"""对话占比检查（fanqie-novel · 诊断 WARN）
 
-用途：番茄文风硬指标——文戏章对话占比 25%-60%（默认），前 3 章 ≥25% 硬线、全书均值参考 30-50%，战斗章下限放宽 15%。
-本脚本统计每章正文中「对话文字」占正文总字数的比例，低于 25% 或高于 60% 告警。
+用途：统计每章「对话文字」占比。默认 **WARN 诊断**（退出码 0），不作跨题材 HARD。
+内置热书正样本反测：约 57% 真热章低于 25%——禁止用本指标逼模型硬补对白。
+
+参考区间（成长/商战向常见，非硬闸）：文戏 25%-60%，战斗/追逐可低至 15%，全书均值约 30-50%。
+升 HARD：本脚本 `--strict`，或 book-config 显式升闸 + 证据卡（见 references/45）。
 
 统计口径：
   - 对话 = 中文引号（「」『』“ ”‘ ’）包裹的文字 + 引号内换行续写
   - 正文总字数 = 去除空白/章节标题后的有效字符数
   - 面板读数（〔HP：xxx〕）、弹幕、直播评论等「引用块」不计入对话（它们是 UI，不是人物台词）
-  - 战斗章豁免：含面板战斗读数/战斗动作词密集的章（HP：/LV/击杀/掉落/暴击/斧/枪/扑/撕/撞/缠/咬/爪 等
-    ≥ 8 次命中），对话下限放宽至 15%——战斗以动作推进，低对话是正常节奏变化；纯文戏章
-    低于 25% 才告警（叙述过长、对话驱动不足）
 
 用法：
-  # 扫描整卷
-  python check_dialogue_ratio.py --all X:\\doc\\novel\\chapters
+  python check_dialogue_ratio.py --all novel/chapters --book-dir novel
+  python check_dialogue_ratio.py --all novel/chapters --min 25 --max 60 --json
+  python check_dialogue_ratio.py --all novel/chapters --strict   # 升 HARD，异常退出 1
 
-  # 指定阈值（默认 25 / 60，前 3 章可用更严：--min 30）
-  python check_dialogue_ratio.py --all novel/chapters/ --min 25 --max 60
-
-  # 机器可读
-  python check_dialogue_ratio.py --all novel/chapters/ --json
-
-退出码：发现低于下限或高于上限的章 → 1；无 → 0。
+退出码：默认无异常 → 0（告警仍打印）；--strict 且存在超区间章 → 1；参数/路径错误 → 2。
 """
 import re
 import sys
@@ -123,6 +118,7 @@ def main():
         print(__doc__)
         return 0
     as_json = "--json" in args
+    strict = "--strict" in args
     lo, hi = 25, 60
     directory = None
     pattern = "*.md"
@@ -130,7 +126,7 @@ def main():
     i = 0
     while i < len(args):
         a = args[i]
-        if a == "--json":
+        if a in ("--json", "--strict"):
             pass
         elif a == "--min" and i + 1 < len(args):
             lo = int(args[i + 1]); i += 1
@@ -138,6 +134,9 @@ def main():
             hi = int(args[i + 1]); i += 1
         elif a == "--all":
             directory = args[i + 1] if i + 1 < len(args) else None
+            i += 1
+        elif a == "--book-dir" and i + 1 < len(args):
+            # 仅用于解析豁免路径语义；本脚本不写书稿
             i += 1
         elif a == "--pattern" and i + 1 < len(args):
             pattern = args[i + 1]; i += 1
@@ -154,7 +153,7 @@ def main():
             return 2
         files = sorted(p.glob(pattern), key=lambda x: x.name)
     if not files:
-        print("用法: python check_dialogue_ratio.py <章节文件|--all 目录> [--min 25 --max 60] [--json]")
+        print("用法: python check_dialogue_ratio.py <章节文件|--all 目录> [--min 25 --max 60] [--strict] [--json]")
         return 2
 
     rows = []
@@ -183,12 +182,14 @@ def main():
            if (r["占比"] < (15 if r["战斗章"] else lo) or r["占比"] > hi)
            and not _exempted(Path(r["file"]).name, exempt)]
 
+    mode = "HARD(--strict)" if strict else "WARN(默认)"
     if as_json:
-        print(json.dumps({"rows": rows, "warnings": bad, "阈值": [lo, hi]},
+        print(json.dumps({"rows": rows, "warnings": bad, "阈值": [lo, hi],
+                          "mode": mode, "strict": strict},
                          ensure_ascii=False, indent=2))
     else:
         print("=" * 72)
-        print("对话占比检查报告（fanqie-novel · 番茄文风硬指标）")
+        print(f"对话占比检查报告（fanqie-novel · {mode} · 按 Profile 裁决）")
         print("=" * 72)
         print(f"{'章节':<6}{'总字数':<10}{'对话字数':<10}{'占比':<8}判定")
         print("-" * 72)
@@ -198,13 +199,16 @@ def main():
             tag = "（战斗章）" if r["战斗章"] else ""
             print(f"ch{r['章']:<5}{r['总字数']:<10}{r['对话字数']:<10}{r['占比']}%  {ok}{tag}")
         print("-" * 72)
-        print(f"参考区间: 25%-60%（番茄文风 DNA；全书均值参考 30-50%）；文戏章告警线 {lo}%，战斗章放宽至 15%，上限 {hi}%")
+        print(f"参考区间: {lo}%-{hi}%（成长向常见，非跨题材硬闸）；战斗/动作可低至 15%")
         if bad:
-            print("⚠️ 对话占比异常章: " + "、".join(f"ch{r['章']}({r['占比']}%)" for r in bad))
-            print("   <25%(文戏) 或 <15%(战斗) = 叙述过长、对话驱动不足；>60% = 纯对话灌水、缺场景动作")
+            print("⚠️ 对话占比异常（诊断，禁止硬补对白）: " + "、".join(
+                f"ch{r['章']}({r['占比']}%)" for r in bad))
+            print("   先判断章节类型（独处/动作/疗愈可低）；再查对话行动是否缺失。升闸须 book-config 证据卡。")
         else:
-            print("✅ 全部章节对话占比在合理区间。")
-    return 1 if bad else 0
+            print("✅ 全部章节对话占比在参考区间内。")
+    if strict and bad:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

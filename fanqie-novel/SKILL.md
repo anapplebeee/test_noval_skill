@@ -1,36 +1,89 @@
 ---
 name: fanqie-novel
-description: 用于策划、创作、续写和润色中文网络小说，强化剧情吸引力、人物塑造、爽点节奏、章节钩子，并减少 AI 腔。
-version: 1.4.1
-changelog: "参见 CHANGELOG.md"
+description: 策划、创作、续写与润色中文商业网文（番茄向连载），含热书拆解、去 AI 腔、章节门禁与连载台账。Use when the user asks to 写小说／续写章节／改稿润色／拆解热书／搭建书稿设定，or mentions 番茄、网文、爽点、追读、AI 腔。Do not use for 非虚构写作、翻译、代码或通用文案任务。
 ---
 
-# 热门网络小说创作
+# 番茄向网文创作
 
-当用户要求策划、创作、续写、改写或润色网络小说时，应用本 Skill。
+## 何时用 / 何时不用
+
+**用**：立项选型、书级设计、单章创作与续写、局部润色、只读审稿、热书拆解、去 AI 腔。
+**不用**：非虚构/公文/纯翻译/代码/通用文案；与创作无关的目录整理。
+
+写入边界：
+
+| 任务 | 允许改 | 禁止 |
+|------|--------|------|
+| 局部润色 | 措辞、句式、去 AI 腔 | 改情节/人设/关系/台账 |
+| 只读审稿 | 无（只出诊断） | 改正文 |
+| 续写 | 本章正文 + 经确认的台账 | 未确认的设定变更 |
+
+## 前置条件
+
+- Python 3.9+；`scripts/check_*.py` 零第三方依赖。`edge-tts` / `mutagen` 仅 `check_tts_readability.py` 需要，缺失时跳过该步。
+- 每本书的工作区在 `novel/`（或 `--book-dir` 指定）：`chapters/`、`settings/book-config.md`、`chapter-summaries.md` 等，见「推荐的小说项目结构」。
+- 热书语料**不随 skill 目录分发**，外置在 `X:/doc/fanqie-novel-corpus/fanqie-hot`（约 62 MB）；用环境变量 `FANQIE_HOT_DIR` 或 `--hot-dir` 指向该目录。语料缺失时仅影响拆解/范文类脚本，创作与门禁照常（不得凭记忆编造热书数据）。
+- 所有脚本以 `python scripts/<name>.py --help` 自查用法；退出码约定：`0` 通过，`1` 未通过/发现问题，`2` 用法或路径错误。
+
+## 意图路由（先识别，再加载）
+
+| 意图 | 加载 | 副作用 |
+|------|------|--------|
+| 灵感/立项 | 01 + 11 + 26 + 41 | 不建全量台账 |
+| 新书设计 | 阶段1 + book-config 骨架 | 可建 novel/ |
+| 写单章/续写 | context-pack + novelist | 台账更新须确认 |
+| 局部润色 | 语言档案 + 风格锚点 | **不改情节/关系/台账** |
+| 只读审稿 | editor 诊断 + 对应 check | 不改正文 |
+| 连载全流程 | 全角色链 + 门禁 | 受控写入 |
+
+细则与 Profile 五维见 `references/45-creative-routing-and-guardrails.md`。简单润色/审稿禁止自动加载立项、全书调研与台账提交。
+
+**加载纪律（防臃肿）**：每章创作只强制读「context-pack + `agents/novelist.md` 工作卡 + book-config 切片」。其余 references **按需**打开（写卡壳/去AI味/中段/装置等触发才读）；禁止一次灌入 20+ 档案。novelist 深度细则在 `references/novelist.md` 附录。
+
+## 规则优先级（冲突时从上到下）
+
+1. 安全 / 法律 / 平台明确禁限
+2. 用户本轮明确要求
+3. book-config 作品契约与受保护资产
+4. 连续性 / 世界规则 / 事实完整
+5. 本任务的核心阅读承诺（Profile）
+6. 题材/场景启发式
+7. 语料统计与通用建议
+
+**HARD**：仅安全、用户指令、作品契约、连续性/事实、元文本/编造数据。
+**WARN**：对话占比、词频、比喻预算、钩子数、段长句长、系统词密度等风格统计——诊断信号，默认不阻断；book-config 显式升闸 + 证据卡才 HARD。
+正样本反测：纯风格 HARD 对热书误拒必须为 0。
+
+**作者终裁权**：模拟读者 = synthetic 风险面板，禁止伪精确完读率/均订/排名；审美取舍以作者/用户为准；允许「保持原文更好」。
 
 ## 核心目标
 
-建立持续的阅读循环：
+建立持续的阅读循环（按 CORE_PROMISE 可压缩/变奏）：
 
-期待建立 → 阻碍升级 → 人物选择 → 情绪积累 → 爽点兑现 → 新期待
+期待建立 → 摩擦升级 → 人物选择 → 情绪积累 → 兑现 → 新期待
 
 文笔必须自然、具体、克制。不要通过堆砌形容词、比喻和金句制造所谓文采。
+
+### 题材 Profile（立项必填）
+
+`CORE_PROMISE`（成长/关系/谜题/氛围/群像）· `RELATION_WEIGHT` · `POV_MODE` · `PACING_TONE` · `DEVICE`
+未填缺省：`growth + subplot + single + punch + system`，可被当轮指令覆盖。
+钩子型、对话密度、装置戏、章名公式按 Profile 走；安静独处、无对白、无 CP、无系统均为合法形态。
 
 ### 同赛道差异化（立项/连载必做）
 
 创作前先回答：同赛道爆款的通用爽点是什么、本书差异点是什么。
 
-- 主赛道通用爽点必须给足（打脸/信息差/身份反差），差异点 ≥3 条并写进 premise
-- 系统奖励必须与剧情挂钩（身份凭证/情报/合作资格 > 纯消费现金道具）
+- 主赛道通用兑现必须给足，差异点 ≥3 条并写进 premise
+- 装置（系统/异能等）奖励必须与剧情挂钩（身份凭证/情报/合作资格 > 纯消费现金道具）
 - 长线情感动机轻量化：设定是"失踪/离开"就绝不写成"死亡"
 - 差异化另类写法：无武力纯商战（股权/信息差/法律/舆论/把柄）可替代武力冲突
 
-> **差异化-爽点权衡铁律（立项期硬门禁）**
-> - **寄生原则**：差异化必须寄生在爽点之上，不得用差异化吞掉前 3 章爽点密度。
-> - **绑定规则**：premise 中每 1 条差异化，必须同步登记 1 个「同赛道爽点承接点」。
-> - **保底规则**：任何削弱前 3 章爽点密度的差异化，必须配套 ≥1 个独立保底爽点。
-> - **门禁**：立项须过 `agents/architect.md` 立项清单 + `references/book-config.template.md` §一；未填 / 憋屈-释放比超基线 → 不通过。
+> **差异化-兑现权衡铁律（立项期）**
+> - **寄生原则**：差异化必须寄生在核心兑现之上，不得吞掉前 3 章满足密度。
+> - **绑定规则**：每 1 条差异化，同步登记 1 个「同赛道兑现承接点」。
+> - **保底规则**：削弱前 3 章密度的差异化，须配套 ≥1 独立保底兑现。
+> - **门禁**：立项过 architect 清单 + book-config §一/§二一；未填按缺省并标注。
 
 ## 执行流程（五阶段）
 
@@ -62,7 +115,7 @@ changelog: "参见 CHANGELOG.md"
 
 **外貌描写**（首现→复用→刷新，详见 `references/08-character-design.md` 附录B + `references/10-language-craft.md`）：首现必有锚 / 锚点挂钩人设 / 主角禁照镜 / 锚点参与剧情 / 旧物优先 / 刷新5-10章 / 外貌功能化每章≤1处 / 场景型人物不强行给脸。
 
-**对话**（细则 `agents/novelist.md` §对话规则 + `references/35-dialogue-rhythm.md`）：对话即交锋（章内≥1处交锋落点）/ 推进剧情或关系（纯寒暄删）/ 占比 ch1-3 ≥25%、全书30-50% / 声音卡落实（每章≥1处答非所问等）。
+**对话**（细则 `agents/novelist.md` §对话规则 + `references/35-dialogue-rhythm.md` + 45 号§六）：对话即行动（目标/策略/后果）/ 推进剧情或关系（纯寒暄删）/ 占比数字为 WARN 参照（ch1-3 常见 25%+，全书约 30-50%，**按 Profile 与场景可低**；无对白独处章合法）/ 声音卡落实。禁止为凑占比硬补对白。
 
 **逐行三查（每章成稿必做，详见 `references/39-line-by-line-review.md`）**：前文引用查 / 前后矛盾查 / 对话性格化查。
 
@@ -86,62 +139,65 @@ changelog: "参见 CHANGELOG.md"
 
 ### 阶段 4 · 审核与连载
 
-**机器门禁**（一键聚合：`scripts/check_all.py --all <章节目录> [--book-dir <书目录>]`，18 项全绿 = 全部退出码 0；未初始化角色状态机时该项自动跳过）：
-
-| 脚本 | 检查内容 |
-|------|---------|
-| `check_chapter_wordcount.py` | 章节字数（book-config 红线） |
-| `check_chapter_linkage.py` | 跨章内容衔接 |
-| `check_continuity_ledger.py` | 跨章 LV/能力/HP/跨日 |
-| `check_character_state.py` | 角色状态机（43号 schema；未建档跳过） |
-| `check_numeric_consistency.py` | 数值一致性（`--strict` 强制） |
-| `check_dialogue_ratio.py` | 对话占比（文戏25%/战斗15%/上限60%） |
-| `check_dangling_verb.py` | 动词悬空/话题悬空病句 |
-| `check_foreshadow_ledger.py` | 伏笔台账超窗告警 |
-| `check_injury_ledger.py` | 伤情台账 |
-| `check_sensitive_words.py` | 敏感词（清零才可提交） |
-| `check_template_density.py` | AI 模板句密度 + 去AI腔四层 + 元文本 |
-| `check_knowledge_boundary.py` | 认知边界反向检查 |
-| `check_context_pack.py` | 上下文包完整性（管线自检） |
-| `check_summary_quality.py` | 摘要台账质检 |
-| `check_timeline_math.py` | 时间线复算 |
-| `check_money_ledger.py` | 金钱账本复算 |
-| `check_foreshadow_deps.py` | 伏笔依赖图（无环/时序） |
-| `check_text_hygiene.py` | 文本卫生 |
-
-> **新增 gap 门禁（G1-G6，建议性，不计入 18 项硬闸）**：`check_ai_disclosure.py`（合规）/ `check_entropy_hotspots.py`（熵预警）/ `check_quality_trend.py`（趋势）/ `check_evidence_citations.py`（评审证据）/ `check_hook_agenda.py`（钩子议程比对）/ `check_ledger_sync.py`（台账漏更）。经 `check_all.py --extended` 或 `run_chapter_pipeline.py` 运行。
+**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录>`，18 项全部退出码 0 = 全绿。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
 
 **主理人调度验证（Director Mode）**：`python scripts/run_director_validation.py --book-dir <书>` 聚合 check_all + check_volume_consistency + build_book_audit + build_narrative_memory --check → `validation-report.md`。
 
-另有：`check_tag_alignment.py`（标签-正文一致性，前3章）。豁免：`novel/settings/check-exemptions.md`（`## 脚本名` + `- 条目——理由`）。
+**人工门禁**：编辑门 `agents/editor.md`（双轨评分：基础五维≥80，关键章十维≥160，唯一口径 `references/editor.md` §评审标准）/ 读者门 `agents/reader.md`（**synthetic 合成对抗面板**，非真实 N；通过线参考 8.5）/ 架构审核 `references/architect.md` / 逐行三查 / 听书可读性 / 章末钩子链（钩子数按 Profile，非全书硬双钩）/ 审美保护闸 + 作者终裁 `references/45-creative-routing-and-guardrails.md`。reader FAIL 不得被 editor 一句覆盖；override 须用户授权。
 
-**人工门禁**：编辑门 `agents/editor.md`（双轨评分：基础五维≥80，关键章十维≥160，唯一口径 `references/editor.md` §评审标准）/ 读者门 `agents/reader.md`（28人画像盲评，通过线8.5+≥2位≥9）/ 架构审核 `references/architect.md` / 逐行三查三角色并行 / 听书可读性 `check_audio_readability.py` / 章末钩子链 `check_hook_chain.py` / 爽文基调 `references/40-humor-tone.md`。细则见 annex 阶段4清单。
-
-**连载与迭代**：日更SOP `references/20-daily-update-sop.md` / 全书优化闭环 `build_book_audit.py`+`apply_chapter_diff.py`（P0/P1清零才放行）/ 叙事记忆 `build_narrative_memory.py --check` / 卷锚点 / 卷边界 `check_volume_consistency.py` / 卡文 `references/15-card-diagnosis.md`。详见 annex 阶段4清单。
+**连载与迭代**：日更 SOP `references/20-daily-update-sop.md` / 全书优化闭环 `build_book_audit.py` + `apply_chapter_diff.py`（P0/P1 清零才放行）/ 叙事记忆 `build_narrative_memory.py --check` / 卷边界 `check_volume_consistency.py` / 卡文 `references/15-card-diagnosis.md`。
 
 ### 批量闸口模式（B5）
 
 **默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。18 项全绿 + editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
 
-**批量节奏档位**（`book-config.md` §十九 CREATIVE_STRATEGY）：`fluent-drafting` 每10章 / `consistency-first` 每3章 / `auto`（默认）每5章。
+**批量节奏档位**（`book-config.md` §十九 CREATIVE_STRATEGY）：`fluent-drafting` 每10章 / `consistency-first` 每3章 / `auto`（默认）每5章。批量闸口 ≠ 跳过审核：每章仍跑门禁，仅作者介入频率改为"每N章+异常"。
 
-**批量闸口 ≠ 跳过审核**：每章仍跑门禁，仅作者介入频率从"每章"改为"每N章+异常"。
+## 校验与失败兜底
 
-## 技能架构
+**自检**：`python scripts/check_skill.py --smoke`（断链/代码块/frontmatter/能力索引/`--help` 冒烟）；`python scripts/check_skill_health.py`（三副本一致性/脚本可执行/引用完整性/门禁项数漂移，只读）。
+**豁免登记**：`novel/settings/check-exemptions.md`，按 `## <脚本名>` 分组、条目格式 `- 名称——理由`；先确认、后豁免。
 
-### 能力档案索引
-机器可读索引：`references/manifest.json`（修改档案后跑 `build_reference_manifest.py` 重建）。完整文件号↔能力号↔阶段映射表见 `references/SKILL-annex-capabilities.md`。
+失败处理（按序）：
 
-### 角色 Agent（`agents/`，执行入口）
-架构师 → 小说家 → 编辑 → **修匠（修复回路）** → 读者 → 校对 → 主理人。`agents/` 是执行人格（带 frontmatter），`references/` 同名文件是能力细则；冲突以本 SKILL.md 与 `book-config.md` 红线为准。修复回路：editor/reader 门禁 → `fix-agent.md` 最小修订 → 重跑 → 仍失败3轮升作者。
+1. 门禁未通过 → 记录具体脚本 + 退出码 + 首条 FAIL → `agents/fix-agent.md` 最小修订 → 重跑该脚本（不重跑全量）。
+2. 同一问题连续 3 轮仍失败 → 停止自动修订，升级作者/用户裁决，附三轮 diff 与失败证据。
+3. 脚本报错（Traceback / exit 2）→ 先 `--help` 核对参数；路径含空格或盘符时用引号包裹；缺输入文件按「缺产物」处理，不静默建默认文件。
+4. 上下文包缺失或截断 → 重跑 `build_context_pack.py`；仍失败则手动读「上章尾 + 最近摘要 + 开放伏笔」三件套再动笔。
+5. 语料缺失（`FANQIE_HOT_DIR` 未设）→ 跳过拆解/范文类脚本，只做创作与门禁；禁止凭记忆编造热书数据。
+6. 用户否决审美调整 → 保留原文，登记为风格契约例外，不再重复触发。
 
-### 档案新增规范（模板）
-新增 `references/` 档案统一四段式：判据/铁律 · 量化基线 · 落地清单 · 门禁/检查。来源须可追溯；定性/理论向档案可缺后两段但须标「定性档案」。详见 annex。
+## 示例
+
+```bash
+# 写第 12 章：先出上下文包，再写，最后过门禁
+python scripts/build_context_pack.py --chapter 12
+python scripts/fix_dialogue_quotes.py novel/chapters/012.md --dry-run
+python scripts/check_all.py --all novel/chapters --book-dir novel
+```
+
+```bash
+# 只读审稿：诊断不改稿
+python scripts/check_template_density.py novel/chapters/012.md
+python scripts/check_opening_retention.py --all novel/chapters --chapters 3 --strict
+```
+
+```bash
+# 卡文：读状态机与伏笔紧迫度，推下一步走向
+python scripts/next_beat.py --book-dir novel
+```
+
+## 技能架构与索引
+
+- `agents/`：执行人格（architect → novelist → editor → fix-agent → reader → proofreader → team-lead），带 frontmatter；`references/` 同名文件是能力细则，冲突以本 SKILL.md 与 `book-config.md` 红线为准。修复回路：editor/reader 门禁 → `fix-agent.md` 最小修订 → 重跑 → 3 轮仍失败升作者。
+- `references/`：能力档案 01-45 + 专项规范 + 模板；机器索引 `references/manifest.json`（改动档案后跑 `python scripts/build_reference_manifest.py`）。文件号↔能力号↔阶段映射见 `references/SKILL-annex-capabilities.md`；阶段清单见 `references/SKILL-annex-stages.md`；门禁明细见 `references/SKILL-annex-gates.md`。
+- `scripts/`：门禁 `check_*.py`、编排 `orchestrator.py` / `batch_advance.py`、构建 `build_*.py`、调研 `analyze_*.py` / `fetch_*.py`。新增档案统一四段式：判据/铁律 · 量化基线 · 落地清单 · 门禁/检查；定性/理论向档案可缺后两段但须标「定性档案」。
+- `archive/`：已退役的历史协作台账（`archive/2026-11/COORDINATION.md`、`COLLABORATION-AGREEMENT.md`、`COLLABORATION-WORKFLOW.md`），仅供溯源，不参与运行；现行规则以本 SKILL.md 与 `references/` 为准。
 
 ## 推荐的小说项目结构
 
-Skill 只保存通用方法。每本书资料单独管理在 `novel/`（完整目录树与对照见 `references/SKILL-annex-stages.md` 末尾）：`premise.md`/`world.md`/`characters.md`/`outline.md`/`power-system.md`/`foreshadowing.md`/`narrative-memory.md`/`book-audit.md`/`style-guide.md`/`chapter-summaries.md`/`settings/book-config.md`+`check-exemptions.md`/`chapters/`。book-config 小节号以 `references/book-config.template.md` 为准。
+Skill 只保存通用方法。每本书资料单独管理在 `novel/`（完整目录树见 `references/SKILL-annex-stages.md` 末尾）：`premise.md`/`world.md`/`characters.md`/`outline.md`/`power-system.md`/`foreshadowing.md`/`narrative-memory.md`/`book-audit.md`/`style-guide.md`/`chapter-summaries.md`/`settings/book-config.md`+`check-exemptions.md`/`chapters/`。book-config 小节号以 `references/book-config.template.md` 为准。
 
 ## 版本与变更
 
-完整版本记录见 **`CHANGELOG.md`**（v1.3.0 → v1.4.1，不进常驻上下文）。本文件结构：红线速查 + 18 项门禁表 + 索引指针；详细档案清单见 annex。
+完整版本记录见 `CHANGELOG.md`（v1.3.0 → v1.4.1，不进常驻上下文）。本文件结构：意图路由 + 五阶段红线速查 + 引用索引；门禁明细、阶段清单、能力映射均在 `references/` 按需加载。

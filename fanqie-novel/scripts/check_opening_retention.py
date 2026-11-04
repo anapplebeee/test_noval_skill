@@ -124,11 +124,17 @@ def analyze(path, terms):
     # 事件题（含动作词/期限事件式）或悬念题（问句/疑问词式）
     SUSPENSE_TITLE_RE = re.compile(r"(是谁|是谁的|为何|为什么|什么|怎么|怎样|如何|吗[？?]?|呢[？?]?|在哪|多少)")
     DEADLINE_EVENT_RE = re.compile(r"(?:\d+|十|百|[一二两三四五六七八九十]+)\s*[天日周小时][，,：:]?.{0,8}(拆|搬|签|交|撤|关|开|来|到)")
+    # 物件/金额锚题（热书合法形）：「十二块的蒸饺」「交回工牌那天」「结算中的那笔钱」
+    OBJECT_TITLE_RE = re.compile(
+        r"(?:\d+(?:\.\d+)?|[一二两三四五六七八九十百千]+)\s*[块钱元]"
+        r"|(?:蒸饺|工牌|门禁|工资|那笔|这笔|那天|小票|发票)"
+    )
     has_event_title = (
         any(w in title for w in ACTION_TITLE_WORDS)
         or ("?" in title or "？" in title)
         or bool(SUSPENSE_TITLE_RE.search(title))
         or bool(DEADLINE_EVENT_RE.search(title))
+        or bool(OBJECT_TITLE_RE.search(title))
     )
 
     warnings = []

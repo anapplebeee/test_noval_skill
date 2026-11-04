@@ -11,8 +11,8 @@
 ```
 SKILL.md         ← 技能入口（精简全流程 + 各环节引用路径）
 agents/          ← 7 个角色 Agent（architect / novelist / editor / reader / proofreader / fix-agent / team-lead）
-references/      ← 59 个文件（能力模块 01-43 + 专项规范 + 角色细则 + 模板 + 旧书案例索引；机器索引见 manifest.json）
-scripts/         ← 门禁/编排脚本 + 调研工具（check_all 聚合 18 项门禁 + orchestrator 状态机 + build_context_pack + check_skill + check_skill_health 等，共 59 个 .py）
+references/      ← 63 个文件（能力模块 01-45 + 专项规范 + 角色细则 + 模板 + 旧书案例索引；机器索引见 manifest.json）
+scripts/         ← 门禁/编排脚本 + 调研工具（check_all 聚合 18 项门禁 + orchestrator 状态机 + build_context_pack + check_skill + check_skill_health 等，共 65 个 .py）
 novel/           ← 每本书的工作区（推荐分离式结构；也支持集中式 book-config.md）
 ```
 
@@ -159,7 +159,7 @@ novel/           ← 每本书的工作区（推荐分离式结构；也支持�
 | `mine_self_templates.py` | 自创套路句 n-gram 自动挖掘：全书 2-6 字滑窗频次统计（人名/虚词/已知词表三重过滤），`--register` 登记进本书指纹文件供 check_template_density 自动加载 |
 | `orchestrator.py` | 单章生产确定性状态机：十阶段串行流转（init / advance / **run-machine** 机器步骤自动推进 / **queue** 整块待办总览 / **ledger** 台账步一条龙 / status / resume / cost），逐步产物校验、禁止跳阶段、run manifest 断点续跑、写前预检联动、token 预算对照 |
 | cost_estimate.py | 单章成本基线估算器：扫描书目录实际产物体积（包/稿/正文/三门报告/diff）还原各角色调用字符量，按可配单价输出单章/月度成本，对比全量双门 vs 量产档 |
-| `build_style_bank.py` | 热门范文银行提炼：从共享热书语料库（默认 `corpus/fanqie-hot`，可用 `FANQIE_HOT_DIR` 切换；本地 `corpus/fanqie-hot` 语料，或自备授权文本）按文笔信号（对话占比/身体词/短句节奏/禁词惩罚）筛高分段、按场景归类并自动标注赛道与文风调性（幽默/热血/温情/悬疑），产出 style-bank.json；context-pack §6b 每章三层注入 top-4：文风范文×2（章纲信号触发，同赛道优先）> 同赛道范文 > 通用范文补足，单书 ≤1 条；每场景每调性保底 2 条防空格 |
+| `build_style_bank.py` | 热门范文银行提炼：从共享热书语料库（外置 `X:/doc/fanqie-novel-corpus/fanqie-hot`，可用 `FANQIE_HOT_DIR` 切换，或自备授权文本）按文笔信号（对话占比/身体词/短句节奏/禁词惩罚）筛高分段、按场景归类并自动标注赛道与文风调性（幽默/热血/温情/悬疑），产出 style-bank.json；context-pack §6b 每章三层注入 top-4：文风范文×2（章纲信号触发，同赛道优先）> 同赛道范文 > 通用范文补足，单书 ≤1 条；每场景每调性保底 2 条防空格 |
 | `analyze_corpus.py` | 语料库覆盖度分析：规模口径（书/章/有效章/字数）、赛道与文风分布、场景×文风矩阵、空格/薄格诊断、来源集中度告警，落盘 `analysis/corpus-coverage.md`——扩充语料前后各跑一次对照 |
 | `check_corpus_health.py` | 语料内容体检：空壳章/短章统计、PUA 未解码残留、章长分布、style-bank 段落洁净度（元文本/超长）——扩充语料后跑一次 |
 | `fix_dialogue_quotes.py` | 章节对话引号规范化：成对半角直引号还原为全角弯引号（奇数悬空告警）——novelist 交稿自检前必跑，否则 check_dialogue_ratio 统计为 0% |
@@ -184,9 +184,9 @@ novel/           ← 每本书的工作区（推荐分离式结构；也支持�
 
 > **豁免登记**：`novel/settings/check-exemptions.md` —— 已人工确认的设计/设定告警（如 ch04 零面板设计、持续旧伤部位、混合章对话低于文戏线、超长章「3000 左右」口径）可在此登记，`check_continuity_ledger`/`check_injury_ledger`/`check_chapter_linkage`（章对格式 `ch02→ch03`）/`check_chapter_wordcount`/`check_dialogue_ratio`/`check_dangling_verb` 自动读取并豁免。规则：先确认、后豁免；条目格式 `- 名称——理由`，按 `## <脚本名>` 小节分组。
 
-> **调研工具（非校验脚本）**：爬取链路（`crawl_fanqie.py`/`crawl_mid_end.py`/`captcha_once.py` 等）已于 2026-08-31 退役，语料以本地 `corpus/fanqie-hot` 快照为准；`fetch_plan.py`（生成 `scripts/plan-mid-end.json` 全书目录计划，读本地语料）、`analyze_mid_end.py`/`analyze_compare.py`（中段/结尾热书三段分析，读 `scripts/plan-mid-end.json`，产出 `analysis/`）、`fetch_hot_memes.py`（近 5 年热梗采集，能力 55 配套）保留。
+> **调研工具（非校验脚本）**：爬取链路（`crawl_fanqie.py`/`crawl_mid_end.py`/`captcha_once.py` 等）已于 2026-08-31 退役，语料以本地外置快照 `X:/doc/fanqie-novel-corpus/fanqie-hot`（`FANQIE_HOT_DIR`）为准；`fetch_plan.py`（生成 `scripts/plan-mid-end.json` 全书目录计划，读本地语料）、`analyze_mid_end.py`/`analyze_compare.py`（中段/结尾热书三段分析，读 `scripts/plan-mid-end.json`，产出 `analysis/`）、`fetch_hot_memes.py`（近 5 年热梗采集，能力 55 配套）保留。
 >
-> **运行环境**：热书语料目录统一用环境变量 `FANQIE_HOT_DIR` 指定，支持 `--hot-dir`/`--out` 覆盖，不再写死本机路径。校验脚本零第三方依赖；爬取链路退役后无必需第三方依赖（`playwright`/`curl_cffi` 等仅历史爬取脚本需要，已移除）。
+> **运行环境**：热书语料外置于 skill 目录（默认 `X:/doc/fanqie-novel-corpus/fanqie-hot`，约 62 MB），统一用环境变量 `FANQIE_HOT_DIR` 指定，支持 `--hot-dir`/`--out` 覆盖，不再写死本机路径；语料缺失时拆解类脚本跳过、创作与门禁照常。校验脚本零第三方依赖；爬取链路退役后无必需第三方依赖（`playwright`/`curl_cffi` 等仅历史爬取脚本需要，已移除）。
 
 ## 角色 Agent
 

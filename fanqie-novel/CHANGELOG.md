@@ -1,7 +1,106 @@
 # CHANGELOG · fanqie-novel
 
 > 完整版本记录（原 SKILL.md 文末「版本记录」整段迁移至此，不进常驻上下文）。
-> 当前版本：v1.4.1（详见本文件末）。
+> 当前版本：v1.5.3（详见本文件末）。
+
+---
+
+### v1.5.3 · 2026-09-01 · 依《消费返利》实稿校准（手艺自述 / 物件锚题 / punch 语感带）
+
+> 基于 `books/xiaofei-fanli` 前三章点评：18 项机器门禁全绿，但暴露 4 类「门禁测不出、读者会出戏」的问题。
+
+1. **手艺自述泄漏（HARD）**：正文出现「打脸不需要…/观众反应三件套」等门禁术语。  
+   - `check_template_density.py` META 新增 3 组 pattern  
+   - `agents/novelist.md` 硬红线 + 交稿自检清单  
+2. **物件锚题合法化**：「十二块的蒸饺」「交回工牌那天」不再被 opening_retention 误报。  
+3. **punch 语感带**：`check_craft_metrics` 无主型时读 `PACING_TONE=punch` → 带 A(11-18)，短句流不再被 14-26 误伤；并从章节目录父级自动解析书根。  
+4. **面板数字自洽**：novelist 自检清单增加；实稿 002/003 情报模块 312 vs 累计 218 倒挂已改。  
+5. **实稿修正**：ch3 手艺段改纯现场叙述；ch2 情报进度与累计对齐。
+
+---
+
+### v1.5.2 · 2026-09-01 · 门禁可信度 P0（fail-closed / 跨书隔离 / 失败传播）
+
+> 对应审计 P0-2~P0-5 核心项；负向测试 `scripts/_test_fail_closed.py` 12/12 通过。
+
+**orchestrator.py**：
+1. PASS 判定重写：禁裸词「通过」；「未通过/不通过/FAIL」优先判失败；人审须精确 PASS/已通过且无负向词。
+2. `--force` 必须非空 `--note`（退出 2），禁止无审计强制放行。
+3. 写操作（init/advance/run-machine/ledger/cost）强制显式 `--book-dir` 或 `FANQIE_BOOK_DIR`。
+4. `run-machine` 区分 need_llm / fail：机器门禁失败返回 1，不再伪装成「停在待办」。
+5. timeline.json 缺失 → ledger 校验失败（原静默放行）。
+
+**batch_advance.py**：
+6. 默认**首错即停**，有失败返回 1；`--continue` 才续跑。
+7. 强制显式书目录；`_adv_force` 拒绝空 note。
+
+**run_director_validation.py**：
+8. 硬闸以 check_all/build_book_audit **退出码**为准；失败不再写「本书验证已通过」。
+
+**check_all.py**：
+9. 未知 `--*` 参数退出 2（曾静默忽略 `--book-dr` 后用默认路径假成功）。
+
+**build_book_audit.py**：
+10. 兼容 warnings/hits/results/findings/errors/chapters_with_issues；rc≠0 且零 findings → ERROR 工单。
+11. 要求显式 book-dir。
+
+**build_context_pack.py**：
+12. 要求显式 book-dir，禁止静默写入错误的 `novel/`。
+
+**新增**：`scripts/_test_fail_closed.py`（未通过/拼错参数/无 book-dir/force 无 note/all_ok=false 回归）。
+
+---
+
+### v1.5.1 · 2026-09-01 · 主笔瘦身 + 长篇加载纪律
+
+**问题**：`agents/novelist.md` 42KB / 472 行，且列出 28+ 个「须参考」档案——约束过载诱发合规腔，长篇续写时挤占 context-pack 注意力。
+
+**改动**：
+1. `agents/novelist.md` 重写为 **工作卡**（~6.7KB / 103 行）：固定顺序、动笔十律、双稿协议、交付自检、HARD、按需加载表、卡文三拍、长篇要点。
+2. 对话五类模板、语言/微观细则、模型分支摘要下沉 `references/novelist.md` 附录 A–D。
+3. `SKILL.md` 增加**加载纪律**：每章强制仅 context-pack + 工作卡 + book-config 切片；禁止一次灌 20+ 档案。
+
+**长篇可用性结论（自检）**：
+- 写作路径清晰：pack → 剧情稿 → 语言稿 → 台账 → 双门。
+- 连续性靠 context-pack（实测 13–21KB/章）+ 状态机/伏笔/时间线，不靠堆 agent 提示词。
+- 中段/卷末/人物弧仍可按需读 42/08/45 号，不常驻。
+
+**未改**：architect 22KB / team-lead 25KB 仍偏厚（编排层，非单章写作热路径）；工程 P0（假通过/跨书）另册。
+
+---
+
+### v1.5.0 · 2026-09-01 · 热门创作层校准（题材 Profile / HARD·WARN / 去单书化 / 审美保护）
+
+> 基于 `analysis/skill-ai-novelist-audit-2026-09-01.md` 的创作能力优先项（P0-6/P0-7/P1-1~P1-4 部分落地）。工程门禁可信度（假通过/跨书串写）另册继续。
+
+**新增档案**：
+1. `references/45-creative-routing-and-guardrails.md`（能力 58）：意图路由表、核心阅读承诺五轴（成长/关系/谜题/氛围/群像）、Profile 五维、HARD/WARN 唯一口径、证据卡、对话行动审查、人物弧四件+关系多轴、审美保护闸、作者终裁权。
+
+**SKILL.md**：
+2. 合规 frontmatter（仅 name/description）；意图路由；规则优先级七级；HARD/WARN 分层；题材 Profile；作者终裁；对话/读者门/钩子链改为 Profile 可裁决。
+
+**novelist 净化**：
+3. 移出单书私有规则（怪→怪物、守夜人、灾变掉落、女主护短当场化等）；改通用原则 + Profile 驱动。
+4. 章末钩子：punch/mystery 双悬念为缺省，cozy/悲剧/用户点名无钩合法。
+5. 对话场景规划与占比：按 CORE_PROMISE，禁止为过线硬补寒暄。
+6. 装置（系统）戏：DEVICE=none 合法；词密度按 32 号分档。
+7. 创作铁律补「审美保护」；交稿自检标注风格 WARN 不盲修。
+
+**档案校准**：
+8. `35-dialogue-rhythm.md`：占比从「ch1-3 硬线」降为诊断 WARN；审查重点改对话行动。
+9. `05-payoff-curve.md`：情绪价值两轴；补关系/谜题/氛围子集；钩子按 Profile。
+10. `08-character-design.md`：弧光四件 + 关系多轴。
+11. `book-config.template.md` §一.2 题材 Profile + 受保护资产。
+
+**角色与脚本**：
+12. `fix-agent.md`：审美保护闸（保护清单/允许不改/WARN 不硬补）。
+13. `reader.md`：强制 synthetic 标注；无真实数据禁完读率/均订/排名；editor 不得一句覆盖 FAIL。
+14. `check_dialogue_ratio.py`：默认 WARN（退出 0），`--strict` 才 HARD；check_all 描述同步。
+
+**验收（本轮）**：
+- 对话占比脚本默认不再使 check_all 因低对话硬失败。
+- 无 CP / 无系统 / 独处低对白 在档案层不再被写成硬违规。
+- 单书人名与「守夜人」类案例从公共 agent 正文移出。
 
 ---
 

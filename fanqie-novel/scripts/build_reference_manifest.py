@@ -40,18 +40,54 @@ def locate_skill(root_hint):
 
 PATH_LINE_RE = re.compile(r"^\|\s*`references/([\w.\-]+\.md)`\s*\|\s*([0-9,\- ]+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$")
 REF_RE = re.compile(r"`(references/[\w.\-]+\.md)`")
+# annex 能力表：`| `references/01-story-design.md` | 1 | 主题 | 0 |`（文件列在前，4 列）
+ANNEX_ROW_RE = re.compile(r"^\|\s*`references/([\w.\-]+\.md)`\s*\|\s*([0-9][0-9,\- ]*)\s*\|([^|]*)\|([^|]*)\|?\s*$")
+# README / annex 能力表：`| 能力号 | 说明 | `文件.md` §小节 |`（文件列通常在第 3 列）
+TABLE_ROW_RE = re.compile(r"^\|\s*([0-9][0-9,\- ]*)\s*\|(.*)$")
+CELL_FILE_RE = re.compile(r"`([\w.\-]+\.md)`")
 
 
 def parse_caps_and_stages(skill_dir):
-    skill_md = skill_dir / "SKILL.md"
+    """能力号优先取 SKILL.md 四列能力表；否则回退 README.md 的能力表。
+
+    SKILL.md 不再内联能力表后，capability 仍可从 README 的 `| 号 | 名称 | 文件 |` 表还原；
+    stages 目前无机器可读来源，保持空串。
+    """
     caps, stages = {}, {}
-    if not skill_md.exists():
+    skill_md = skill_dir / "SKILL.md"
+    sources = [p for p in (skill_md, skill_dir / "README.md") if p.exists()]
+    annex = skill_dir / "references" / "SKILL-annex-capabilities.md"
+    if annex.exists():
+        sources.append(annex)
+        for line in annex.read_text(encoding="utf-8").splitlines():
+            if "~~" in line:
+                continue  # 跳过已停用的删除线行
+            am = ANNEX_ROW_RE.match(line)
+            if am:
+                caps.setdefault(am.group(1), am.group(2).strip())
+                stages.setdefault(am.group(1), am.group(4).strip())
+    if not sources:
         return caps, stages, False
-    for line in skill_md.read_text(encoding="utf-8").splitlines():
-        m = PATH_LINE_RE.match(line)
-        if m:
-            caps[m.group(1)] = m.group(2).strip()
-            stages[m.group(1)] = m.group(4).strip()
+    for src in sources:
+        for line in src.read_text(encoding="utf-8").splitlines():
+            m = PATH_LINE_RE.match(line)
+            if m:
+                caps.setdefault(m.group(1), m.group(2).strip())
+                stages.setdefault(m.group(1), m.group(4).strip())
+                continue
+            tm = TABLE_ROW_RE.match(line)
+            if not tm:
+                continue
+            fm = CELL_FILE_RE.search(tm.group(2))
+            if not fm:
+                continue
+            name = fm.group(1)
+            cap = tm.group(1).strip()
+            prev = caps.get(name)
+            if prev and cap not in prev.split(","):
+                caps[name] = f"{prev},{cap}"
+            elif not prev:
+                caps[name] = cap
     return caps, stages, True
 
 

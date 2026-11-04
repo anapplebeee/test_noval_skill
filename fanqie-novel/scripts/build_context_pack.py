@@ -30,6 +30,7 @@
 import argparse
 import json
 import math
+import os
 import re
 import sys
 from collections import defaultdict
@@ -711,16 +712,23 @@ def assemble(sections, ch: int, budget: int = 0):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--book-dir", default=str(DEFAULT_BOOK), help="书工作区目录，默认 novel/")
+    ap.add_argument("--book-dir", default=None,
+                    help="书工作区目录（必填，或设置 FANQIE_BOOK_DIR）；禁止静默写入错误书")
     ap.add_argument("--chapter", type=int, default=0, help="目标章号；默认取当前最大章 + 1")
-    ap.add_argument("--out", default="", help="输出文件；默认 novel/context-pack-chNNN.md，- 表示 stdout")
+    ap.add_argument("--out", default="", help="输出文件；默认 <book-dir>/context-pack-chNNN.md，- 表示 stdout")
     ap.add_argument("--stdout", action="store_true")
     ap.add_argument("--budget", type=int, default=0,
                     help="上下文包字符数预算（0=不裁剪）。建议取模型窗口可用字符的 ~65%%；"
                          "超限时按 7大纲→6风格→5b状态→5人物→3摘要→4伏笔→1配置 整节裁剪，上章尾与硬清单永不裁")
     args = ap.parse_args()
 
-    book = Path(args.book_dir)
+    if args.book_dir:
+        book = Path(args.book_dir).resolve()
+    elif os.environ.get("FANQIE_BOOK_DIR"):
+        book = Path(os.environ["FANQIE_BOOK_DIR"]).resolve()
+    else:
+        print("错误: 必须 --book-dir 或设置 FANQIE_BOOK_DIR（禁止静默回落 novel/）")
+        return 2
     if not book.exists():
         print(f"错误: 书目录不存在 - {book}")
         return 2

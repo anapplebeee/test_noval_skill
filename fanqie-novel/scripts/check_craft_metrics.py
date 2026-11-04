@@ -57,12 +57,23 @@ SIMILE_PATTERNS = [
 
 def default_book_dir() -> Path:
     env = os.environ.get("FANQIE_BOOK_DIR")
+    if env:
+        return Path(env)
+    # 章节目录的父目录若含 settings/ 或 premise.md，视为书根
+    return Path(__file__).resolve().parents[1] / "novel"
+
+
+def resolve_book_from_chapters(directory: Path, explicit: str = "") -> Path:
+    """从章节目录推断书根（父目录含 settings/book-config 或 premise）。"""
+    if explicit:
+        return Path(explicit)
+    env = os.environ.get("FANQIE_BOOK_DIR")
     if env and Path(env).exists():
         return Path(env)
-    for cand in (ROOT / "novel", Path.cwd() / "novel"):
-        if cand.exists():
-            return cand
-    return ROOT / "novel"
+    parent = directory.resolve().parent
+    if (parent / "settings" / "book-config.md").exists() or (parent / "premise.md").exists():
+        return parent
+    return default_book_dir()
 
 
 def model_profile(book: Path) -> str:
@@ -100,6 +111,13 @@ def voice_mode(book: Path) -> str:
         m = re.search(r"主型[：:]\s*([ABC])", p.read_text(encoding="utf-8", errors="replace"))
         if m:
             return m.group(1)
+    # 未标主型时：PACING_TONE=punch / 节奏 punch → 按 A 短句流带，避免误报均句长
+    for p in (book / "settings" / "book-config.md", book / "premise.md"):
+        if not p.exists():
+            continue
+        t = p.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"PACING_TONE[^\n]*`?punch", t, re.I) or re.search(r"节奏[：:]\s*punch", t, re.I):
+            return "A"
     return ""
 
 
@@ -251,11 +269,13 @@ def main() -> int:
         if not p.exists():
             print(f"错误: 目录不存在 {p}")
             return 2
+        book = resolve_book_from_chapters(p, getattr(args, "book_dir", "") or "")
         files = sorted(p.glob("*.md"), key=lambda x: x.name)
     elif args.positional:
         files = [Path(args.positional[0])]
+        book = resolve_book_from_chapters(files[0].parent, getattr(args, "book_dir", "") or "")
     else:
-        print("用法: python check_craft_metrics.py --all <章节目录> | <单章.md> [--json]")
+        print("用法: python check_craft_metrics.py --all <章节目录> | <单章.md> [--json] [--book-dir 书根]")
         return 2
     if not files:
         print(f"错误: 未找到 .md 章节")

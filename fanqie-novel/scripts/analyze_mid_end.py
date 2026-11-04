@@ -5,12 +5,11 @@
   - 每本书三段：平均章长、对话占比、章名模式、时间标记、钩子词、省略号密度
   - 全库聚合：三段差异显著性
 """
-import io, json, os, re, sys, collections
+import argparse, io, json, os, re, sys, collections
 from corpus_path import default_hot_dir
 
 HOT_DIR = default_hot_dir()
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "analysis")
-os.makedirs(OUT, exist_ok=True)
 
 # 章名模式分类
 EVENT_WORDS = ["杀", "战", "死", "逃", "惊", "怒", "绝", "破", "闯", "抢", "夺",
@@ -88,12 +87,16 @@ def stats(chapters):
 
 
 def main():
-    global HOT_DIR
-    for i, a in enumerate(sys.argv):
-        if a == "--hot-dir" and i + 1 < len(sys.argv):
-            HOT_DIR = sys.argv[i + 1]
-        elif a.startswith("--hot-dir="):
-            HOT_DIR = a.split("=", 1)[1]
+    global HOT_DIR, OUT
+    ap = argparse.ArgumentParser(description="三段对比分析（前 25 / 中 25 / 后 25 章）")
+    ap.add_argument("--hot-dir", default=HOT_DIR, help="热书语料目录（默认取 FANQIE_HOT_DIR，回退 corpus/fanqie-hot）")
+    ap.add_argument("--out", default=OUT, help="报告输出目录（默认 analysis/）")
+    args = ap.parse_args()
+    HOT_DIR, OUT = args.hot_dir, args.out
+    if not os.path.isdir(HOT_DIR):
+        print(f"错误: 语料目录不存在 {HOT_DIR}（用 --hot-dir 指定或设置 FANQIE_HOT_DIR）", file=sys.stderr)
+        return 2
+    os.makedirs(OUT, exist_ok=True)
     rows = []
     agg = collections.defaultdict(list)
     books = sorted([b for b in os.listdir(HOT_DIR) if os.path.isdir(os.path.join(HOT_DIR, b))])
@@ -147,7 +150,8 @@ def main():
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print("\n报告:", path)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

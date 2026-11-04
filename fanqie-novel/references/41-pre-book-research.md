@@ -10,13 +10,13 @@
 
 **触发时机**：每次开新书立项、换赛道、开新卷（卷级可只做 §一-2 与 §一-4 的轻量版）。
 
-**为何必须联网**：本地热书语料（`corpus/fanqie-hot`）是抓取时点的快照，新书/新赛道/新潮流不在其中；平台榜单每日变动，开书前必须取**当前**数据，禁止只凭记忆或旧语料立项。
+**为何必须联网**：本地热书语料（`FANQIE_HOT_DIR`，默认 `X:/doc/fanqie-novel-corpus/fanqie-hot`）是抓取时点的快照，新书/新赛道/新潮流不在其中；平台榜单每日变动，开书前必须取**当前**数据，禁止只凭记忆或旧语料立项。
 
 ### 1. 抓取当前榜单
 
 ```bash
 # 爬取链路已于 2026-08-31 退役（crawl_fanqie.py / captcha_once.py 等已移除）；
-# 开书前研究统一以本地语料快照 corpus/fanqie-hot 为准，禁止编造榜单数据。
+# 开书前研究统一以本地语料快照 FANQIE_HOT_DIR（默认 X:/doc/fanqie-novel-corpus/fanqie-hot）为准，禁止编造榜单数据。
 # 如需补充授权/自购文本，请放入 FANQIE_HOT_DIR 对应书名目录后跑 build_style_bank.py。
 ```
 

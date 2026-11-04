@@ -217,37 +217,41 @@ def main():
         out.append(f"- {o8e.strip()}")
     out.append("")
 
-    # 主理人裁决建议
+    # 主理人裁决建议（fail-closed：以退出码为准，不靠输出文案猜结果）
     _verdict_section_num = "十" if args.tags else "九"
     out.append(f"## {_verdict_section_num}、主理人裁决建议")
-    fails = re.findall(r"\[FAIL\]", o1)
-    if fails:
-        out.append(f"- ⚠️ 机器门禁存在 {len(fails)} 项 FAIL（见上方明细）；须修复后回归，硬阻断提交签约/评估。")
+    check_all_fail = (rc1 != 0) or bool(re.findall(r"\[FAIL\]", o1))
+    p0_m = re.search(r"P0=(\d+)", o3)
+    p0_count = int(p0_m.group(1)) if p0_m else 0
+    if rc3 != 0 and p0_count == 0:
+        # 子进程失败但未解析出 P0 计数 → 视为审计器 ERROR
+        p0_count = 1
+        out.append("- ⚠️ build_book_audit 退出码非 0 且无法解析工单计数——按 ERROR 阻断。")
+    hard_block = check_all_fail or p0_count > 0
+    if check_all_fail:
+        out.append(f"- ⚠️ 机器门禁未通过（check_all rc={rc1}，FAIL 明细见上）；须修复后回归，硬阻断提交签约/评估。")
     else:
-        out.append("- 机器门禁 11 项全绿；提示级告警交 editor 连续内容审计人工裁决。")
-    m = re.search(r"P0=(\d+)", o3)
-    p0 = m.group(1) if m else "0"
-    if p0 != "0":
-        out.append(f"- ⚠️ 全书审计 P0 工单 = {p0}，须清零后方可提交签约/评估。")
+        out.append("- 机器门禁退出码 0；提示级告警交 editor 连续内容审计人工裁决。")
+    if p0_count > 0:
+        out.append(f"- ⚠️ 全书审计 P0/ERROR 工单 = {p0_count}，须清零后方可提交签约/评估。")
     else:
         out.append("- 全书审计 P0 工单 = 0；P1 一致性工单由 novelist 经 apply_chapter_diff.py 最小修订后回归。")
     out.append("- 附加门禁（钩子链/开篇留存/听书可读性）非零退出码为提示级，交 editor 连续内容审计裁决，不硬阻断。")
     out.append("- 叙事记忆「即将失忆」锚点须在未来 1-3 章回灌复用（build_context_pack 已自动提醒）。")
-    out.append("- 本书验证已通过『主理人调度验证』；后续每次验证复用本脚本，保证口径一致、可追溯。")
+    if hard_block:
+        out.append("- **本书验证未通过**：存在硬阻断项，禁止宣称「主理人调度验证已通过」。")
+    else:
+        out.append("- 本书通过『主理人调度验证』硬闸；后续每次验证复用本脚本，保证口径一致、可追溯。")
     out.append("")
 
     report = book / "validation-report.md"
     report.write_text("\n".join(out), encoding="utf-8")
     print(f"[主理人调度验证完成] -> {report}")
 
-    # 计算退出码：机器门禁有 FAIL 或全书审计 P0>0 则返回 1（硬阻断）
-    any_fail = bool(re.findall(r"\[FAIL\]", o1))
-    p0_m = re.search(r"P0=(\d+)", o3)
-    p0_count = int(p0_m.group(1)) if p0_m else 0
-    hard_block = any_fail or p0_count > 0
     if hard_block:
-        print(f"[硬阻断] 机器门禁 FAIL={len(re.findall(r'\[FAIL\]', o1))} / 全书审计 P0={p0_count}")
-    return 1 if hard_block else 0
+        print(f"[硬阻断] check_all rc={rc1} FAIL={len(re.findall(r'\\[FAIL\\]', o1))} / 审计 P0/ERROR={p0_count}")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

@@ -49,7 +49,7 @@ CHECKS = [
     ("check_continuity_ledger.py", "跨章连续性（LV/次数/HP/跨日）", "dir"),
     ("check_character_state.py", "角色状态机（JSON schema/状态来源）", "auto"),
     ("check_dangling_verb.py", "动词悬空/话题悬空病句", "dir"),
-    ("check_dialogue_ratio.py", "对话占比 25%-60%（战斗章 15%）", "dir"),
+    ("check_dialogue_ratio.py", "对话占比诊断（默认 WARN；参考 25%-60%/战斗 15%）", "dir"),
     ("check_foreshadow_ledger.py", "伏笔台账（超窗/失同步）", "auto"),
     ("check_injury_ledger.py", "伤情台账（飘移/累积/越权）", "dir"),
     ("check_numeric_consistency.py", "数值一致性（LV/HP/可复算）", "dir"),
@@ -232,18 +232,25 @@ def main() -> int:
     wordcount_extra = []
 
     i = 0
+    unknown = []
     while i < len(args):
         a = args[i]
         if a == "--all":
             i += 1
             if i < len(args):
                 directory = args[i]
+            else:
+                print("错误: --all 需要章节目录参数")
+                return 2
         elif a == "--json":
             as_json = True
         elif a == "--tags":
             i += 1
             if i < len(args):
                 tags = args[i]
+            else:
+                print("错误: --tags 需要标签参数")
+                return 2
         elif a == "--verbose":
             verbose = True
         elif a == "--dialogue-min":
@@ -270,12 +277,27 @@ def main() -> int:
             i += 1
             if i < len(args):
                 book_dir = args[i]
+            else:
+                print("错误: --book-dir 需要目录参数")
+                return 2
         elif a == "--extended":
             extended = True
         elif a == "--":
             raw_extra = args[i + 1:]
             break
+        elif a.startswith("--"):
+            # 严格模式：未知长选项直接失败，禁止静默忽略后用默认路径“假成功”
+            unknown.append(a)
+            # 若看起来是 --flag value 形式，把下一 token 也吃掉以免误当目录
+            if i + 1 < len(args) and not args[i + 1].startswith("-"):
+                unknown.append(args[i + 1])
+                i += 1
         i += 1
+
+    if unknown:
+        print(f"错误: 未知参数 {' '.join(unknown)}")
+        print("       用法见 --help；拼写错误曾导致静默使用默认 novel/ 并假成功。")
+        return 2
 
     if not directory:
         print("用法: python check_all.py --all <章节目录> [--json] [--verbose] [--tags 标签1,标签2]")

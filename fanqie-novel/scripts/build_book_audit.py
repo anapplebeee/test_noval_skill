@@ -43,7 +43,7 @@ GATES = [
     ("check_continuity_ledger.py",     "跨章连续性",       "P1", "核对 LV/能力次数/HP/跨日台账与正文一致性", "all"),
     ("check_character_state.py",       "角色状态机",       "P1", "按 43 号档案修正状态机 diff 或正文", "auto"),
     ("check_dangling_verb.py",         "悬空病句",         "P2", "修动词悬空/话题悬空/动宾搭配", "all"),
-    ("check_dialogue_ratio.py",        "对话占比",         "P2", "文戏线 ≥25%（战斗章 15%）、上限 60%，调整对话密度", "all"),
+    ("check_dialogue_ratio.py",        "对话占比诊断",     "P2", "对照 Profile 与章节类型；禁止硬补寒暄；book-config 可升闸", "all"),
     ("check_foreshadow_ledger.py",     "伏笔台账",         "P1", "超窗钩子须推进/回收；卷期钩子按卷锚点收束", "all"),
     ("check_injury_ledger.py",         "伤情台账",         "P1", "同部位反复受伤/累积无恢复需补恢复或说明", "all"),
     ("check_numeric_consistency.py",   "数值一致性",       "P1", "LV/HP/金额等可复算数值前后对齐", "all"),
@@ -52,6 +52,30 @@ GATES = [
 ]
 
 SEV_ORDER = {"P0": 0, "P1": 1, "P2": 2}
+
+
+def _extract_findings(data: dict) -> list:
+    """兼容各 checker 不同顶层字段：warnings / hits / results / findings / errors。"""
+    if not isinstance(data, dict):
+        return []
+    for key in ("warnings", "hits", "results", "findings", "errors"):
+        val = data.get(key)
+        if isinstance(val, list) and val:
+            out = []
+            for item in val:
+                if isinstance(item, dict):
+                    out.append(item)
+                else:
+                    out.append({"detail": str(item)})
+            return out
+    # 汇总型：chapters_with_issues
+    cwi = data.get("chapters_with_issues")
+    if isinstance(cwi, list) and cwi:
+        return [{"chapter": c, "detail": f"chapters_with_issues 含 {c}"} for c in cwi]
+    summary = data.get("summary")
+    if isinstance(summary, dict) and (summary.get("failed") or summary.get("count")):
+        return [{"detail": f"summary={summary}"}]
+    return []
 
 
 def run_gate(script: str, chapters: str, book_dir: str, mode: str) -> dict:
@@ -65,16 +89,22 @@ def run_gate(script: str, chapters: str, book_dir: str, mode: str) -> dict:
         cmd += ["--json"]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=env, timeout=300)
-    except Exception:
-        return {"exit": -1, "warnings": [{"detail": "脚本执行失败或输出不可解析"}]}
+    except Exception as e:
+        return {"exit": -1, "warnings": [{"detail": f"脚本执行失败: {e}"}]}
+    stdout = r.stdout or ""
     try:
-        data = json.loads(r.stdout or "{}")
+        data = json.loads(stdout) if stdout.strip() else {}
     except Exception:
-        # 非 JSON 输出：若为「未初始化/跳过」类提示（如角色状态机未建档）则不算告警
-        if any(k in (r.stdout or "") for k in ("未初始化", "跳过", "自动跳过")):
+        # 非 JSON：跳过类提示不算告警；其余按 ERROR 工单
+        if any(k in stdout for k in ("未初始化", "跳过", "自动跳过")):
             return {"exit": 0, "warnings": []}
-        return {"exit": -1, "warnings": [{"detail": "脚本执行失败或输出不可解析"}]}
-    warnings = data.get("warnings", []) if isinstance(data, dict) else []
+        return {"exit": r.returncode or -1, "warnings": [{
+            "detail": f"输出不可解析（rc={r.returncode}）: {(stdout or r.stderr or '')[:120]}"
+        }]}
+    warnings = _extract_findings(data)
+    # 退出码非 0 却零 findings → 仍生成 ERROR 工单，防止漏报
+    if r.returncode != 0 and not warnings:
+        warnings = [{"detail": f"{script} 退出码 {r.returncode} 但未解析到 findings（fail-closed）"}]
     return {"exit": r.returncode, "warnings": warnings}
 
 
@@ -100,7 +130,10 @@ def main():
     ap.add_argument("--p1", action="store_true", help="只输出 P0/P1 工单")
     args = ap.parse_args()
 
-    book_dir = args.book_dir or str(ROOT / "novel")
+    book_dir = args.book_dir or os.environ.get("FANQIE_BOOK_DIR") or ""
+    if not book_dir:
+        print("错误: 必须 --book-dir 或设置 FANQIE_BOOK_DIR（禁止静默回落 novel/）")
+        return 2
     chapters = args.all or str(Path(book_dir) / "chapters")
     if not Path(chapters).exists():
         print(f"错误: 章节目录不存在 {chapters}")

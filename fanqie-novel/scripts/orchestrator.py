@@ -57,16 +57,43 @@ STAGES = [
     "new", "pack_ready", "drafted", "language_pass", "machine_gates",
     "editor_gate", "reader_gate", "proofread", "ledger_committed", "published",
 ]
-PASS_MARK_RE = re.compile(r"\bPASS\b|全绿|通过|verdict[\"'\s:：]*\s*PASS", re.I)
+# 精确通过标记：禁止裸词「通过」（会误匹配「未通过/不通过」）
+# 合法：独立 PASS / PASS: / verdict PASS / 全绿 / 已通过（且前面没有「未/不」）
+_PASS_POS = re.compile(
+    r"(?:^|[^\w一-鿿])(?:PASS\b|PASS[\"'\s:：]|verdict[\"'\s:：]*\s*PASS|全绿|已通过)",
+    re.I,
+)
+_PASS_NEG = re.compile(r"(?:未通过|不通过|未过|未全绿|FAIL|失败)", re.I)
+
+
+def report_has_pass(text: str) -> bool:
+    """人审报告是否明确通过。负向词优先——含「未通过/不通过/FAIL」一律不算 PASS。"""
+    if _PASS_NEG.search(text):
+        return False
+    return bool(_PASS_POS.search(text))
+
+
 CH_NUM_RE = re.compile(r"(?:ch)?0*(\d+)")
 
 
-def resolve_book(args_book: str) -> Path:
+def resolve_book(args_book: str, *, require_explicit: bool = False) -> Path:
+    """解析书目录。写操作建议 require_explicit=True，避免静默写进错误的 novel/。"""
     if args_book:
-        return Path(args_book).resolve()
+        p = Path(args_book).resolve()
+        if not p.exists():
+            print(f"❌ --book-dir 不存在: {p}")
+            sys.exit(2)
+        return p
     env = os.environ.get("FANQIE_BOOK_DIR")
-    if env and Path(env).exists():
-        return Path(env).resolve()
+    if env:
+        p = Path(env).resolve()
+        if p.exists():
+            return p
+        print(f"❌ FANQIE_BOOK_DIR 不存在: {p}")
+        sys.exit(2)
+    if require_explicit:
+        print("❌ 写操作必须显式指定 --book-dir 或设置 FANQIE_BOOK_DIR（禁止静默回落仓库 novel/）")
+        sys.exit(2)
     for cand in (ROOT / "novel", Path.cwd() / "novel"):
         if cand.exists():
             return cand.resolve()
@@ -182,16 +209,14 @@ def _require_report(book: Path, ch: int, args, what: str) -> list:
         return [f"{what}报告不存在或为空: {p}"]
     text = p.read_text(encoding="utf-8", errors="replace")
     if what.startswith("机器门禁"):
-        ok_json = False
         try:
             data = json.loads(text)
-            ok_json = data.get("all_ok") is True
         except json.JSONDecodeError:
-            ok_json = False
-        if not ok_json and not PASS_MARK_RE.search(text):
-            return [f"{what}报告不含 all_ok=true / PASS 标记——门禁未全绿，禁止进入评审"]
-    elif not PASS_MARK_RE.search(text):
-        return [f"{what}报告不含 PASS/通过 标记——未过门，禁止推进"]
+            return [f"{what}报告不是合法 JSON——拒绝推进（fail-closed）"]
+        if data.get("all_ok") is not True:
+            return [f"{what}报告 all_ok 不为 true——门禁未全绿，禁止进入评审"]
+    elif not report_has_pass(text):
+        return [f"{what}报告无精确 PASS（或含未通过/FAIL）——未过门，禁止推进"]
     return []
 
 
@@ -222,7 +247,9 @@ def v_ledger_committed(book: Path, ch: int, args) -> list:
         errs.append(f"chapter-summaries.md 无第 {ch} 章行（阶段 7 台账步第②件）")
     # ③ 时间线登记（与 check_timeline_math 覆盖规则一致）
     tl = book / "settings" / "timeline.json"
-    if tl.exists():
+    if not tl.exists():
+        errs.append("timeline.json 不存在——台账步须先创建 settings/timeline.json 并登记本章事件")
+    else:
         try:
             events = json.loads(tl.read_text(encoding="utf-8")).get("events") or []
             if not any(e.get("chapter") == ch for e in events):
@@ -301,8 +328,16 @@ def cmd_advance(book: Path, args) -> int:
         print(f"❌ 禁止跳阶段: {cur} → {target} 会跳过 {skipped}。\n"
               f"   流程必须逐步推进；被跳过的环节就是未来跨章崩坏的入口。")
         return 1
-    if args.force and ti == ci + 1:
-        pass  # force 只允许正常顺序下覆盖产物校验，不允许跳阶段
+    note = (getattr(args, "note", None) or "").strip()
+    if args.force:
+        if not note:
+            print("❌ --force 必须附非空 --note（授权原因），禁止无审计强制放行")
+            return 2
+        if ti == ci + 1:
+            pass  # force 只允许正常顺序下覆盖产物校验，不允许跳阶段
+        else:
+            print("❌ --force 不能跳阶段")
+            return 1
     else:
         errs = VALIDATORS[target](book, args.chapter, args)
         if errs:
@@ -315,7 +350,7 @@ def cmd_advance(book: Path, args) -> int:
         "stage": target, "at": _now(),
         "artifact": getattr(args, "artifact", None) or getattr(args, "report", None),
         "force": bool(args.force),
-        "note": args.note or "",
+        "note": note,
     })
     p = save_manifest(book, args.chapter, m)
     print(f"✅ ch{args.chapter:03d} 流转: {cur} → {target}  （manifest: {p}）")
@@ -369,18 +404,20 @@ def _advance_internal(book: Path, ch: int, target: str, artifact=None, report=No
 
 
 MACHINE_NEXT = {"pack_ready", "machine_gates"}
+# do_machine_stage 返回值：ok=已推进 / need_llm=待角色 / fail=机器失败
+ST_OK, ST_NEED_LLM, ST_FAIL = "ok", "need_llm", "fail"
 
 
-def do_machine_stage(book: Path, ch: int, nxt: str) -> bool:
-    """执行 nxt 阶段的机器步骤；成功则落盘产物证据并推进。返回是否已推进。"""
+def do_machine_stage(book: Path, ch: int, nxt: str) -> str:
+    """执行 nxt 阶段的机器步骤。返回 ST_OK / ST_NEED_LLM / ST_FAIL。"""
     if nxt not in MACHINE_NEXT:
-        return False
+        return ST_NEED_LLM
     if nxt == "pack_ready":
         rc = _sh([sys.executable, str(SCRIPTS_DIR / "build_context_pack.py"),
                   "--chapter", str(ch), "--book-dir", str(book)], book)
         if rc != 0:
-            return False
-        return _advance_internal(book, ch, "pack_ready")
+            return ST_FAIL
+        return ST_OK if _advance_internal(book, ch, "pack_ready") else ST_FAIL
     if nxt == "machine_gates":
         rep = book / "reports" / f"ch{ch:03d}-gates.json"
         rep.parent.mkdir(parents=True, exist_ok=True)
@@ -397,11 +434,11 @@ def do_machine_stage(book: Path, ch: int, nxt: str) -> bool:
             ok_json = json.loads(rep.read_text(encoding="utf-8")).get("all_ok") is True
         except json.JSONDecodeError:
             pass
-        if not ok_json:
-            print(f"❌ 门禁未全绿，报告已存 {rep}——修复后重跑 run-machine")
-            return False
-        return _advance_internal(book, ch, "machine_gates", report=str(rep))
-    return False
+        if proc.returncode != 0 or not ok_json:
+            print(f"❌ 门禁未全绿（rc={proc.returncode}, all_ok={ok_json}），报告已存 {rep}——修复后重跑 run-machine")
+            return ST_FAIL
+        return ST_OK if _advance_internal(book, ch, "machine_gates", report=str(rep)) else ST_FAIL
+    return ST_NEED_LLM
 
 
 def cmd_run_machine(book: Path, args) -> int:
@@ -416,8 +453,12 @@ def cmd_run_machine(book: Path, args) -> int:
             print(f"🎉 ch{args.chapter:03d} 已发布，无机器待办")
             return 0
         nxt = STAGES[STAGES.index(cur) + 1]
-        if do_machine_stage(book, args.chapter, nxt):
+        st = do_machine_stage(book, args.chapter, nxt)
+        if st == ST_OK:
             continue
+        if st == ST_FAIL:
+            print(f"❌ ch{args.chapter:03d} 机器阶段 [{nxt}] 失败——不推进、不发布")
+            return 1
         print("\n" + "=" * 60)
         print(f"⏸ ch{args.chapter:03d} 停在 [{cur}]：下一步需要角色产出（机器不可代劳）")
         print_next(book, args.chapter, cur)
@@ -707,7 +748,9 @@ def main() -> int:
     if not args.cmd:
         ap.print_help()
         return 2
-    book = resolve_book(args.book_dir)
+    # 写操作必须显式书目录，防止静默写进错误的 novel/
+    write_cmds = {"init", "advance", "run-machine", "ledger", "cost"}
+    book = resolve_book(args.book_dir, require_explicit=args.cmd in write_cmds)
     if args.cmd == "init":
         return cmd_init(book, args)
     if args.cmd == "advance":
