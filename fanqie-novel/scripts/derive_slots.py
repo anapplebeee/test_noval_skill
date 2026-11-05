@@ -80,8 +80,10 @@ FEATURES = {
          r"被[^，。]{0,6}(打开|监控|监视|拍|记录)|悄悄", "不可逆损失/能力受限"),
     ],
     "confront": [
-        (r"对视|正对|对峙|抬手|朝我|逼问|质问|摊牌|交手|追捕|宣战|冲突|"
-         r"只看着我|僵持", "正面对撞"),
+        (r"对视|正对|对峙|逼问|质问|摊牌|交手|追捕|宣战|冲突|"
+         r"只看着我|僵持|骂|打脸|贱人|跪下|求饶|动手|开打|揍|扇巴掌|耳光|"
+         r"踹|推搡|互撕|撕打|堵住|拦住|围住|冷笑|怒吼|顶撞|还嘴|不识好歹|"
+         r"算什么东西|凭什么|找死|威胁|抢夺|抢走|夺走|干一架", "正面对撞"),
     ],
     "payoff": [
         (r"旧档|旧档案|翻出|调阅|编号|名单|签名|同一批|同一盘|也值过|也做过|复现|"
@@ -94,12 +96,14 @@ FEATURES = {
          r"白莲花|是个套|圈套|身份反转|前任|离职|镜像", "目标/立场/身份翻转"),
     ],
     "escalate": [
-        (r"警告|短信|禁令|别[看碰去]|停|第二|再次|扩散|侵入|自启|自动|越界|封锁|"
-         r"升级|逼近|安装|装[了]?|买|雇|潜入|接入|降权|权限被|停靠|整层|全城|"
-         r"调取|布点|自己(开|亮|动|关)|窗外|风|叹气|有人|禁", "压力/范围单调上升"),
+        (r"警告|短信|禁令|别[看碰去]|停职|停摆|停靠|第二次|第二波|再次|扩散|侵入|"
+         r"自启|自动|越界|封锁|升级|逼近|安装|装上|装了|装好|买|雇|潜入|接入|"
+         r"降权|权限被|整层|全城|调取|布点|自己(开|亮|动|关)", "压力/范围单调上升"),
     ],
     "emotion": [
-        (r"笑|哭|松了|释然|温暖|获救|团聚|胜利|终于|安心|悲悯|幽默|并肩|信任", "压力释放"),
+        (r"笑|哭|松了|释然|温暖|获救|团聚|胜利|安心|悲悯|幽默|并肩|信任|"
+         r"爽|解气|痛快|发财|收租|数钱|笑开|开心|欣喜|得意|满足|幸福|甜蜜|震惊|"
+         r"羡慕|后悔|松了口气|放心|安慰|拥抱|亲吻|赢了|奖励|庆功|庆祝", "压力释放"),
     ],
     "transit": [
         (r"连续|三夜|计数|记录|等待|守|巡楼|走访|准备|日常|加班|值夜|熬夜|"
@@ -109,6 +113,55 @@ FEATURES = {
         (r"结束|收束|交接|新钩|余韵|最后|闭合|重合|新档案|新阶段|又亮|循环", "阶段闭环"),
     ],
 }
+
+# 目录标题专用特征：只用于 title-only（无正文、无节拍）路径。
+# 标题是「事件名词短语」，与正文句式不同；这里补通用动词/名词线索，
+# 不针对任何具体书，也不参与 body/beat 路径，避免污染既有准确率。
+TITLE_FEATURES = {
+    "intro": [
+        (r"第[1一]章|第一|开局|初始|新到|来到|进入|抵达|新人|新生活|新的", "建立新处境"),
+    ],
+    "escalate": [
+        (r"升级|变|改造|改装|进化|觉醒|解锁|获得|新装备|新能力|序列|机械师|强化|"
+         r"扩建|扩张|加速|装上|换上|装了|安装|监控|布防|武装", "压力/能力上升"),
+    ],
+    "new_fact": [
+        (r"这是|原来|真相|秘密|有诡|奇怪|诡异|奇物|法子|见过|没有活人|偷听|"
+         r"身份|实验|记录|名单|地图|规则|铁律|传承|失踪", "出现新事实"),
+    ],
+    "confront": [
+        (r"杀|逃杀|打|揍|骂|互撕|打脸|跪下|求饶|咋的|臭不要脸|搞不清|冲突|"
+         r"围堵|追杀|抢|夺|对峙|质问|挑衅|狠手|动手|反杀|报仇|畜生", "正面对撞"),
+    ],
+    "loss": [
+        (r"不够|失败|失去|毁|死|伤|被困|断|耗尽|逃亡|代价|牺牲|来不及|晚了|"
+         r"绝境|危险|饥荒|缺水|缺粮", "不可逆损失"),
+    ],
+    "payoff": [
+        (r"回收|兑现|旧|当初|之前|复现|重合|同一|编号|档案|证据|找到|发现|揭开",
+         "旧锚点兑现"),
+    ],
+    "reversal": [
+        (r"竟然|反而|其实|不是[^。\n]{0,10}而是|反转|假|骗|背叛|内鬼|冒充|伪装",
+         "目标/立场翻转"),
+    ],
+    "emotion": [
+        (r"爽|解气|痛快|后悔|丰富|希望|开心|笑|震惊|发财|收租|赢|奖励|温暖|"
+         r"团聚|得救|满足|幸福|甜蜜|感动", "压力释放"),
+    ],
+    "transit": [
+        (r"搜集|收集|交换|准备|前往|路过|日常|继续|巡查|清点|休整|众生相|"
+         r"小超市|物资|赶路|扎营", "无状态变化的过渡"),
+    ],
+    "close": [
+        (r"结束|终章|大结局|收束|闭环|新的开始|重启|落幕|终局", "阶段闭环"),
+    ],
+}
+
+STRONG_EMOTION = re.compile(
+    r"爽|解气|痛快|暴富|发财|到账|进账|收租|数钱|秒杀|吊打|逆袭|翻倍|"
+    r"涨工资|赢了|庆功|庆祝|团聚|获救|松了口气|放心|安心|满足|幸福|甜蜜|"
+    r"拥抱|亲吻|开心|欣喜|得意|温柔|心动|脸红")
 
 SOURCE_WEIGHT = {"title": 0.75, "beat": 0.85, "body": 1.0}
 SOURCE_CAP = {"title": 0.72, "beat": 0.88, "body": 0.95}
@@ -135,10 +188,17 @@ def pos_weight(family: str, x: float) -> float:
     return math.exp(-((x - peak) ** 2) / (2 * sigma ** 2))
 
 
-def _features(text: str) -> tuple[dict, list]:
-    """返回特征强度（0–1）与归因理由。"""
+def _features(text: str, title_only: bool = False) -> tuple[dict, list]:
+    """返回特征强度（0–1）与归因理由。
+
+    title_only=True 时追加目录标题专用特征；正文/节拍路径不受影响。
+    """
     scores, evidence = {}, []
-    for name, pats in FEATURES.items():
+    source = dict(FEATURES)
+    if title_only:
+        for name, pats in TITLE_FEATURES.items():
+            source[name] = list(source.get(name, [])) + list(pats)
+    for name, pats in source.items():
         hits = []
         for pat, why in pats:
             for m in re.finditer(pat, text):
@@ -153,8 +213,9 @@ def _features(text: str) -> tuple[dict, list]:
     return scores, evidence
 
 
-def _score(text: str, x: float, first: bool, last: bool) -> tuple[str, float, list, float]:
-    feats, ev = _features(text)
+def _score(text: str, x: float, first: bool, last: bool,
+           title_only: bool = False) -> tuple[str, float, list, float]:
+    feats, ev = _features(text, title_only=title_only)
     raw = {f: 0.0 for f in FAMILIES}
     raw["引入"] += feats.get("intro", 0.0)
     raw["升级"] += feats.get("escalate", 0.0)
@@ -176,8 +237,21 @@ def _score(text: str, x: float, first: bool, last: bool) -> tuple[str, float, li
     if feats.get("confront"):
         raw["揭示"] *= 0.7
 
+    # 情绪回报的强弱语义：只有「笑/哭」这类弱词不算压力释放；
+    # 出现强释放词时，它应压过共现的「揭示/升级/过渡」。
+    if feats.get("emotion"):
+        if STRONG_EMOTION.search(text):
+            raw["过渡"] *= 0.5
+            raw["揭示"] *= 0.6
+            raw["升级"] *= 0.5
+            raw["转折"] *= 0.6
+        elif feats.get("emotion", 0) < 0.85:
+            raw["情绪回报"] = 0.0
+
     # 裁决顺序（见 references/53 第六节）：强行为优先，位置先验只做弱修正
-    PRIORITY = {"代价": 0.12, "转折": 0.10, "对抗": 0.08,
+    # 语义裁决：显式正面对撞/压力释放优先于「升级」这种共现兜底族。
+    # 这是族的判定顺序，不是评分阈值。
+    PRIORITY = {"代价": 0.12, "转折": 0.10, "对抗": 0.18, "情绪回报": 0.16,
                 "回收": 0.06, "揭示": 0.04, "升级": 0.02}
     scores = {f: 0.7 * raw[f] + 0.3 * pos_weight(f, x) for f in FAMILIES}
     for f, bonus in PRIORITY.items():
@@ -283,12 +357,13 @@ def derive(rows: list, source_level: str) -> dict:
             conf, margin = 0.42, 0.0
             ev = ["position-prior：无标题/正文/节拍，仅按位置推断"]
         else:
+            title_only = not r.get("body") and not r.get("beat")
             primary = " ".join(x for x in (r.get("title"), r.get("beat")) if x)
             # 标题/节拍已有行为线索时，不再引入正文（避免开篇回顾词污染判定）
-            has_primary = bool(_features(primary)[0])
+            has_primary = bool(_features(primary, title_only=title_only)[0])
             text = primary if has_primary else (
                 primary + " " + (r.get("body") or "")[-220:]).strip()
-            fam, conf, ev, margin = _score(text, x, first, last)
+            fam, conf, ev, margin = _score(text, x, first, last, title_only=title_only)
             if r.get("body"):
                 src = "body"
             elif r.get("beat"):

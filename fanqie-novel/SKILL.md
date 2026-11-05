@@ -175,6 +175,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
    - 阶段一 · 大纲卡片：每章先写 `reports/<章>-draft-plot.md`，四格齐全：本章目标 / 阻碍 / 代价 / 情绪回报 + 章末钩子；缺一格不得开写正文。
    - 阶段二 · 分节拍生成：按节拍序列一次只写本章，2–4 句一段，不提前消费下一章功能；语言参数按 `49` 卡片 B 段取值。
    - 自评：用 `check_chapter_quality.py --report` + `48-style-quality-spec.md` 评分表逐项打分；任一硬项未达 → 只重写该节拍，最多 3 轮；3 轮仍不达则停下报缺口，不降阈值。
+   - 句长分布：门禁 `warns` 报「平均句长 < 分型下限 / P50」时，跑 `python scripts/rewrite_sentence_length.py --dir <章节目录> --profile <分型> --apply` 做定点合句（只改引号外叙述，台词不动），再复跑门禁；目标区间取 `references/style-profiles/<profile>.json` 的 `sentence_min / sentence_target / sentence_max`，不写常数。
 5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90（盲测验收线另设 ≥75）；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 过 [19]。
 6. **修订**：结构分不足 → 先看 `family_diagnostics` 的族级缺口（缺哪族、缺在卷几），再补缺失功能章或纠正顺序（≤3 轮）；文本分超标 → 只重写重合片段，不动骨架。每轮在 `run-log.md` 记录分数与改动。
 

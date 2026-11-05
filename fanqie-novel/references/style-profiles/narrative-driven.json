@@ -89,6 +89,8 @@
       21.09
     ],
     "sentence_max": 29.56,
+    "sentence_min": 19.02,
+    "sentence_target": 22.3,
     "para_avg_max": 46.62,
     "para_max": 305.6,
     "narration_run_max": 208,

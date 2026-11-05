@@ -296,12 +296,23 @@ def analyze(text: str, cfg: dict, report_path: Path | None, thresholds: dict | N
         if rubric < RUBRIC_MIN:
             fails.append(f"rubric {rubric}/100 < 阈值 {RUBRIC_MIN}（失分维度：{'/'.join(rubric_lost)}）")
 
+    # 句长分布约束：按分型基线（P10/P50），不是常数；只提示不判 FAIL，
+    # 避免把短句风格直接判死，同时让改写环能定位越界章。
+    warns = []
+    if not corpus_mode:
+        s_min = th.get("sentence_min")
+        s_tgt = th.get("sentence_target")
+        if s_min and avg_sentence < s_min:
+            warns.append(f"平均句长 {avg_sentence:.1f} < 分型下限 {s_min}（建议合并短句）")
+        elif s_tgt and avg_sentence < s_tgt:
+            warns.append(f"平均句长 {avg_sentence:.1f} < 分型 P50 {s_tgt}（建议合并短句）")
+
     return {
         "total": total, "dialogue": dialogue, "ratio": round(ratio, 1),
         "avg_sentence": round(avg_sentence, 1), "avg_para": round(avg_para, 1),
         "max_para": max_para, "narration_run": best_run, "hook": hook, "hook_word": hook_word,
         "hook_type": hook_type, "ban_hits": ban_hits, "open_dup": open_dup, "end_dup": end_dup,
-        "card": bool(card), "card_ok": card_ok, "fails": fails, "rubric": rubric,
+        "card": bool(card), "card_ok": card_ok, "fails": fails, "warns": warns, "rubric": rubric,
         "rubric_lost": rubric_lost, "turn_density": turn_density,
         "metaphor_density": metaphor_density, "profile": profile,
         "corpus_mode": corpus_mode,
