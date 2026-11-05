@@ -1,0 +1,16 @@
+{
+  "_comment": "《渡口有灵》金钱账本 · 数据源 check_money_ledger.py；单位：铜板（文）",
+  "currency": "文",
+  "accounts": {
+    "沈砚渡口": {
+      "note": "摆渡日收入，按趟计，集日多出十二枚",
+      "balance_key": "当日收入",
+      "magnitude_ceiling": 200,
+      "ceiling_note": "单个摆渡人日收入不应超过 200 文，超出即身份量级穿帮"
+    }
+  },
+  "entries": [
+    {"type": "anchor", "chapter": 1, "account": "沈砚渡口", "key": "当日收入", "value": 34, "evidence": "阿禾说一天三十枚，遇着雨天还少些"},
+    {"type": "flow", "chapter": 5, "account": "沈砚渡口", "item": "集日渡客十一趟", "delta": 12, "balance_after": 46, "evidence": "今天收了四十六枚铜板，比往常多出十二枚"}
+  ]
+}
