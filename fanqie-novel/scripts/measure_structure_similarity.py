@@ -31,19 +31,55 @@ import re
 import sys
 from pathlib import Path
 
-# 功能族：把细粒度功能标签归并成可比较的 7 类
+# 10 个与题材无关的功能族（定义见 references/53-function-families.md）
+FAMILIES = ("引入", "升级", "揭示", "对抗", "代价", "回收",
+            "转折", "情绪回报", "过渡", "收束")
+
+# 旧 30 词 → 10 族。只用于历史档案兼容，不参与新书生成。
 FAMILY = {
-    "开篇钩子": "钩子", "余韵钩子": "钩子",
-    "重复验证": "观察", "反向注视": "观察", "实体细化": "观察",
-    "知情者警告": "信息", "事实反转": "信息", "信息封锁": "信息",
-    "第三方证词": "信息", "历史溯源": "信息", "物证确认": "信息",
-    "身份确认": "信息", "档案取证": "信息", "警告升级": "信息",
-    "主动升级": "行动", "主动取证": "行动",
-    "空间侵入": "侵入", "反向监控": "侵入", "物理越界": "侵入",
-    "异常扩散": "侵入", "空间异常": "侵入", "环境侵入": "侵入",
-    "可靠性危机": "危机", "心理代价": "危机", "对峙峰值": "危机", "取证悖论": "危机",
-    "镜像前任": "镜像", "行为复现": "镜像",
+    "开篇钩子": "引入", "重复验证": "过渡", "反向注视": "揭示",
+    "知情者警告": "升级", "事实反转": "转折", "信息封锁": "代价",
+    "第三方证词": "揭示", "主动升级": "升级", "实体细化": "揭示",
+    "对峙峰值": "对抗", "可靠性危机": "代价", "空间侵入": "升级",
+    "反向监控": "代价", "物理越界": "升级", "主动取证": "升级",
+    "取证悖论": "揭示", "异常扩散": "升级", "空间异常": "揭示",
+    "警告升级": "升级", "历史溯源": "揭示", "物证确认": "回收",
+    "身份确认": "回收", "心理代价": "代价", "环境侵入": "升级",
+    "镜像前任": "转折", "档案取证": "回收", "行为复现": "回收",
+    "余韵钩子": "收束",
+    # 旧词表缺位标签：新族体系直接吸收（第三轮）
+    "盟友引入": "引入", "方法冲突": "过渡",
 }
+
+# 节拍原型：把自由书写的三元组归一到可比较的行为桶（顺序即优先级）
+BEAT_ARCH = [
+    ("察觉", ("目击", "看见", "现场", "窗后", "人影", "影子", "有东西", "看我",
+             "盯着", "注视", "对视", "抬头", "回头", "被注视")),
+    ("验证", ("校验", "验证", "比对", "核对", "计数", "规律", "三验", "墨龄",
+             "纸批", "笔压", "测谎", "回放", "辨认", "复检")),
+    ("反常", ("反常", "倒置", "漏洞", "悖论", "空帧", "空无", "空的", "缺失",
+             "未寻获", "失踪", "没有", "却", "不符")),
+    ("警告", ("警告", "短信", "禁令", "封口", "否认", "别", "禁", "二信")),
+    ("取证", ("查", "翻出", "检索", "调阅", "档案", "取证", "布点", "安装",
+             "装", "买", "雇", "潜入", "接入", "追", "走访", "询问", "审")),
+    ("侵入", ("侵入", "自启", "自动", "越界", "扩散", "逼近", "封锁", "停靠",
+             "开窗", "打开", "自己开")),
+    ("代价", ("代价", "失眠", "怀疑", "脆弱", "停职", "降权", "受限", "恐惧",
+             "心梗", "灭口", "封", "隐私")),
+    ("揭示", ("揭示", "确认", "身份", "名单", "证词", "时间锚", "历史", "查到",
+             "发现", "得知", "说", "证实", "细节")),
+    ("对抗", ("对峙", "逼问", "质问", "摊牌", "冲突", "宣战", "追捕", "逃",
+             "交手", "僵持")),
+    ("转折", ("反转", "原来", "其实", "伪造", "伪装", "假的", "镜像", "离职",
+             "背叛", "倒置")),
+    ("回收", ("回收", "复现", "重合", "旧档", "同一", "编号", "签名", "遗体",
+             "尸体", "病历", "也值过", "也做过", "缺失")),
+    ("收束", ("收束", "交接", "新钩", "余韵", "闭合", "结束", "最后")),
+    ("过渡", ("等待", "守", "巡楼", "走访", "准备", "记录", "日常", "熬夜",
+             "值夜", "加班", "计数")),
+    ("情绪", ("内省", "恐惧", "呼吸", "悬置", "冷", "笑", "哭", "松", "释然",
+             "温暖", "获救", "团聚", "安心", "悲悯", "压力")),
+]
 
 ARCH = {
     "主角": "主角", "观察者": "主角",
@@ -111,6 +147,7 @@ def parse_profile(path: str) -> dict:
     head, rows = ct
     i_no, i_vol = _idx(head, "章"), _idx(head, "卷")
     i_fun, i_beat = _idx(head, "功能"), _idx(head, "节拍")
+    i_fam = _idx(head, "族")
     i_int, i_gap = _idx(head, "强度"), _idx(head, "信息差")
     chapters = []
     for r in rows:
@@ -119,7 +156,7 @@ def parse_profile(path: str) -> dict:
         chapters.append({
             "no": int(re.search(r"\d+", r[i_no]).group()) if i_no is not None and re.search(r"\d", r[i_no]) else len(chapters) + 1,
             "vol": r[i_vol] if i_vol is not None else "",
-            "fun": r[i_fun].strip(),
+            "fun": (r[i_fam].strip() if i_fam is not None else r[i_fun].strip()),
             "beat": r[i_beat],
             "intensity": _num(r[i_int]) if i_int is not None else 5.0,
             "gap": r[i_gap].strip() if i_gap is not None else "",
@@ -216,7 +253,49 @@ def derive_from_dir(p: Path) -> dict:
 # ---------------------------------------------------------------- 指标
 
 def norm_seq(chs: list[dict]) -> list[str]:
-    return [FAMILY.get(c["fun"], c["fun"]) for c in chs]
+    out = []
+    for c in chs:
+        f = c["fun"]
+        # 去掉「（词表缺位）」一类注释后再匹配
+        f = re.sub(r"[（(].*?[）)]", "", f).strip()
+        if f in FAMILIES:
+            out.append(f)
+        elif f in FAMILY:
+            out.append(FAMILY[f])
+        else:
+            # 未登记标签：按行为特征粗归入最接近的族（保守回退到过渡）
+            out.append("过渡")
+    return out
+
+
+def _beat_arch(token: str) -> str:
+    for arch, keys in BEAT_ARCH:
+        if any(k in token for k in keys):
+            return arch
+    return token.strip()
+
+
+def family_diagnostics(pa: dict, pb: dict) -> dict:
+    fa, fb = norm_seq(pa["chapters"]), norm_seq(pb["chapters"])
+    from collections import Counter
+    ca, cb = Counter(fa), Counter(fb)
+    miss_b = [f for f in FAMILIES if ca.get(f, 0) > 0 and cb.get(f, 0) == 0]
+    extra_b = [f for f in FAMILIES if cb.get(f, 0) > 0 and ca.get(f, 0) == 0]
+    mismatches = [{"no": i + 1, "a": fa[i], "b": fb[i]}
+                  for i in range(min(len(fa), len(fb))) if fa[i] != fb[i]]
+    vol_gap = {}
+    for i in range(min(len(fa), len(fb))):
+        vol = pa["chapters"][i].get("vol") or str(i // 10 + 1)
+        if fa[i] != fb[i]:
+            vol_gap[vol] = vol_gap.get(vol, 0) + 1
+    return {
+        "a_counts": {f: ca.get(f, 0) for f in FAMILIES},
+        "b_counts": {f: cb.get(f, 0) for f in FAMILIES},
+        "missing_in_b": miss_b,
+        "extra_in_b": extra_b,
+        "mismatches": mismatches,
+        "mismatch_by_volume": vol_gap,
+    }
 
 
 def edit_distance(a: list[str], b: list[str]) -> int:
@@ -242,7 +321,7 @@ def lcs_len(a: list[str], b: list[str]) -> int:
 def beats(chs: list[dict]) -> list[str]:
     out = []
     for c in chs:
-        out.extend(x.strip() for x in re.split(r"[>＞、;；]", c["beat"]) if x.strip())
+        out.extend(_beat_arch(x) for x in re.split(r"[>＞、;；]", c["beat"]) if x.strip())
     return out
 
 
@@ -358,6 +437,7 @@ def evaluate(a: str, b: str) -> dict:
         },
         "info_gap_similarity": round(gap_sim * 100, 2),
         "structure_similarity": round(total, 2),
+        "family_diagnostics": family_diagnostics(pa, pb),
         "warnings": ([] if ea and eb else ["关系表缺失或为空，关系项按 0 计"]),
     }
 

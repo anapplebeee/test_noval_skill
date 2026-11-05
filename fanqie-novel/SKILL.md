@@ -35,7 +35,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 | 局部润色 | 语言档案 + 风格锚点 | **不改情节/关系/台账** |
 | 只读审稿 | editor 诊断 + 对应 check | 不改正文 |
 | 连载全流程 | 全角色链 + 门禁 | 受控写入 |
-| 结构同构/仿架构 | **50 结构模板 + 51 曲线 + 52 语言参数** + 两个 measure 脚本 | 新建 `_structure_profile/` 与 `_validation_struct/`，不覆盖既有书 |
+| 结构同构/仿架构 | **50 结构模板 + 51 曲线 + 52 语言参数 + 53 功能族** + `derive_slots` + 两个 measure 脚本 | 新建 `_structure_profile/` 与 `_validation_struct/`，不覆盖既有书 |
 
 细则与 Profile 五维见 `references/45-creative-routing-and-guardrails.md`。简单润色/审稿禁止自动加载立项、全书调研与台账提交。
 
@@ -165,17 +165,18 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 当用户要求"锁一本热书 → 拆结构 → 写同构新作"时，走以下六步，**不与上面的五阶段混用**：五阶段保证单章质量，本模式保证全书骨架相似。
 
-1. **结构档案**：只锁一本目标书（题材匹配 > 标题功能密度 > 正文可得性），产出 `_structure_profile/<简写>.md`：分卷/分章、每章 `功能|节拍|钩子|强度|信息差`、关系网、升级曲线、语言参数。口径见 `references/50-structure-template.md`、`51-arc-model.md`、`52-style-profile.md`。
+1. **结构档案**：只锁一本目标书（题材匹配 > 标题功能密度 > 正文可得性），产出 `_structure_profile/<简写>.md`：分卷/分章、每章 `功能|族|节拍|钩子|强度|信息差`、关系网、升级曲线、语言参数。口径见 `references/50-structure-template.md`、`53-function-families.md`、`51-arc-model.md`、`52-style-profile.md`。
+   - **先归纳功能族**：跑 `python scripts/derive_slots.py --book-dir <原书目录> --chapters 3 --out <档案目录>/slots.json`，得到族标签 + 置信度 + 归因理由 + 族配比；资料不足时按 `53` 第四节降级并标 `needs_review`。禁止手填 30 个题材专属槽位。
    - **先定分型**：跑 `python scripts/style_profiles.py --build <原书目录> --profile dialogue-driven|narrative-driven --book <书名> --out references/style-profiles/<profile>.json`，得到逐章实测阈值与钩子分布；分型判定见 `52` 第一节。禁止手填阈值。
    - **语言目标区间进卡**：句长 / 段长 / 比喻密度 / 钩子类型分布四项必须写进 `style-card.md`，作为生成期显式约束。
 2. **风格提取卡**：动笔前必须先产出 `settings/style-card.md`，从 2–3 部同题材热作提炼 6–8 条结构与语言模式（≥4 条带数字），作为本次写作的显式约束。模板与判定见 `references/49-style-analysis.md`；未产出卡片不得进入第 4 步。
-3. **逐章映射表**：新书 `outline.md` 用同一张表头，逐章写"原书章 → 新壳事件 → 允许偏差"，外壳替换 ≥6 维（职业/地点/异常物/历史事件/反派/组织）。
+3. **逐章映射表**：新书 `outline.md` 表头固定 `章 | 卷 | 功能 | 族 | 节拍 | 钩子 | 强度 | 信息差`；`族` 列只能取 10 族之一，逐章写"原书章 → 族 → 新壳事件 → 允许偏差"，外壳替换 ≥6 维（职业/地点/异常物/历史事件/反派/组织）。
 4. **两阶段写作 + 强制修订环**：
    - 阶段一 · 大纲卡片：每章先写 `reports/<章>-draft-plot.md`，四格齐全：本章目标 / 阻碍 / 代价 / 情绪回报 + 章末钩子；缺一格不得开写正文。
    - 阶段二 · 分节拍生成：按节拍序列一次只写本章，2–4 句一段，不提前消费下一章功能；语言参数按 `49` 卡片 B 段取值。
    - 自评：用 `check_chapter_quality.py --report` + `48-style-quality-spec.md` 评分表逐项打分；任一硬项未达 → 只重写该节拍，最多 3 轮；3 轮仍不达则停下报缺口，不降阈值。
-5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 过 [19]。
-6. **修订**：结构分不足 → 先补缺失功能章或纠正顺序（≤3 轮）；文本分超标 → 只重写重合片段，不动骨架。每轮在 `run-log.md` 记录分数与改动。
+5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90（盲测验收线另设 ≥75）；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 过 [19]。
+6. **修订**：结构分不足 → 先看 `family_diagnostics` 的族级缺口（缺哪族、缺在卷几），再补缺失功能章或纠正顺序（≤3 轮）；文本分超标 → 只重写重合片段，不动骨架。每轮在 `run-log.md` 记录分数与改动。
 
 **红线**：不得复制原文段落、人名、地名、专有名词；引用只用于结构分析，报告须注明"分析依据为公开目录与结构统计，未使用全文复制"。
 

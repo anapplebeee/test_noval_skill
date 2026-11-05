@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "skill": "fanqie-novel",
-  "count": 70,
+  "count": 71,
   "references": [
     {
       "file": "01-story-design.md",
@@ -569,10 +569,10 @@
       "capability": "",
       "stages": "",
       "title": "48 · 风格与质量规范（Style & Quality Spec）",
-      "lines": 73,
-      "bytes": 4327,
-      "cjk_chars": 836,
-      "headings": 7,
+      "lines": 92,
+      "bytes": 5793,
+      "cjk_chars": 1034,
+      "headings": 8,
       "qualitative": false,
       "primary_refs": []
     },
@@ -593,12 +593,14 @@
       "capability": "",
       "stages": "",
       "title": "50 · 结构骨架模板（可参数化）",
-      "lines": 86,
-      "bytes": 6999,
-      "cjk_chars": 1582,
-      "headings": 7,
+      "lines": 99,
+      "bytes": 8485,
+      "cjk_chars": 1895,
+      "headings": 8,
       "qualitative": false,
-      "primary_refs": []
+      "primary_refs": [
+        "references/53-function-families.md"
+      ]
     },
     {
       "file": "51-arc-model.md",
@@ -616,11 +618,23 @@
       "file": "52-style-profile.md",
       "capability": "",
       "stages": "",
-      "title": "52 · 语言参数档案（Style Profile）",
-      "lines": 75,
-      "bytes": 4180,
-      "cjk_chars": 837,
-      "headings": 9,
+      "title": "52 · 风格档案与门禁分型（Style Profile & Typed Baseline）",
+      "lines": 197,
+      "bytes": 10130,
+      "cjk_chars": 1908,
+      "headings": 15,
+      "qualitative": false,
+      "primary_refs": []
+    },
+    {
+      "file": "53-function-families.md",
+      "capability": "",
+      "stages": "",
+      "title": "53 · 通用功能族与槽位归纳（第三轮）",
+      "lines": 171,
+      "bytes": 10499,
+      "cjk_chars": 2381,
+      "headings": 22,
       "qualitative": false,
       "primary_refs": []
     },
