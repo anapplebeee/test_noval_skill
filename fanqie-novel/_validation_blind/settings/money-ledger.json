@@ -1,0 +1,10 @@
+{
+  "accounts": {
+    "江迟": {"magnitude_ceiling": 100000}
+  },
+  "entries": [
+    {"chapter": 1, "type": "anchor", "account": "江迟", "key": "打车费", "value": 23},
+    {"chapter": 2, "type": "anchor", "account": "江迟", "key": "仿古便笺单价", "value": 12},
+    {"chapter": 4, "type": "anchor", "account": "江迟", "key": "挂号费", "value": 15}
+  ]
+}

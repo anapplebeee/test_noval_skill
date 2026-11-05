@@ -147,7 +147,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 **机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录> --config <书>/settings/book-config.md`，19 项全部退出码 0 = 全绿。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config`；只传 `--config` 时账本类门禁仍会去探 `novel/`，出现「假绿」。
 **未检查项**：台账缺失时相关门禁返回退出码 3，check_all 默认按 FAIL 处理（`--strict-ledgers` 已设为默认）；逃生开关 `--no-strict-ledgers` 可降级为 `[SKIP] 未检查`，此时结论会写明「不能视为全绿」。
-**正文质量硬闸 [19]**：`check_chapter_quality.py` 阻断对话占比低于书配置下限、平均句长/段长超限、连续叙述过长、章末无钩子、套路句超限、段首/句尾重复、三要素卡缺失；口径见 `references/48-style-quality-spec.md`。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
+**正文质量硬闸 [19]**：`check_chapter_quality.py` 阻断对话占比越界、平均句长/段长超限、连续叙述过长、章末无落点（平收）或钩子类型不在目标集合、比喻密度越界、套路句超限、段首/句尾重复、三要素卡缺失；**阈值按 `dialogue-driven` / `narrative-driven` / `mixed` 分型从目标书逐章实测推导**（P10–P90 / P90 / P90×1.2），书配置只能收紧不能放宽；口径见 `references/48-style-quality-spec.md`、`references/52-style-profile.md`。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
 
 **主理人调度验证（Director Mode）**：`python scripts/run_director_validation.py --book-dir <书>` 聚合 check_all + check_volume_consistency + build_book_audit + build_narrative_memory --check → `validation-report.md`。
 
@@ -166,6 +166,8 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 当用户要求"锁一本热书 → 拆结构 → 写同构新作"时，走以下六步，**不与上面的五阶段混用**：五阶段保证单章质量，本模式保证全书骨架相似。
 
 1. **结构档案**：只锁一本目标书（题材匹配 > 标题功能密度 > 正文可得性），产出 `_structure_profile/<简写>.md`：分卷/分章、每章 `功能|节拍|钩子|强度|信息差`、关系网、升级曲线、语言参数。口径见 `references/50-structure-template.md`、`51-arc-model.md`、`52-style-profile.md`。
+   - **先定分型**：跑 `python scripts/style_profiles.py --build <原书目录> --profile dialogue-driven|narrative-driven --book <书名> --out references/style-profiles/<profile>.json`，得到逐章实测阈值与钩子分布；分型判定见 `52` 第一节。禁止手填阈值。
+   - **语言目标区间进卡**：句长 / 段长 / 比喻密度 / 钩子类型分布四项必须写进 `style-card.md`，作为生成期显式约束。
 2. **风格提取卡**：动笔前必须先产出 `settings/style-card.md`，从 2–3 部同题材热作提炼 6–8 条结构与语言模式（≥4 条带数字），作为本次写作的显式约束。模板与判定见 `references/49-style-analysis.md`；未产出卡片不得进入第 4 步。
 3. **逐章映射表**：新书 `outline.md` 用同一张表头，逐章写"原书章 → 新壳事件 → 允许偏差"，外壳替换 ≥6 维（职业/地点/异常物/历史事件/反派/组织）。
 4. **两阶段写作 + 强制修订环**：

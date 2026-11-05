@@ -2,29 +2,36 @@
 
 > 本文件是**唯一口径来源**：agents 写作时按此执行，`scripts/check_chapter_quality.py`（门禁 [19]）
 > 与 `scripts/measure_prose_metrics.py`（A/B 对照）按此实现。改口径必须先改本文件，再改脚本常数。
+> **2026-11-05 起：硬指标阈值不再全局固定，按 `dialogue-driven` / `narrative-driven` / `mixed`
+> 分型从目标书逐章实测分布推导，方法见 `52-style-profile.md`。下表"默认"仅为 JSON 缺失兜底。**
 
 ---
 
 ## 一、硬性指标（HARD · 不达标即 FAIL）
 
-| # | 指标 | 口径 | 默认阈值 | 覆盖方式 |
-|---|------|------|---------|---------|
-| H1 | 对话占比 | 引号内汉字数 ÷ 正文汉字总数 | 书配置 `对话比 a-b%`，缺省 20-55% | `book-config` 写 `对话比 30-45%` |
-| H2 | 平均句长 | 以 `。！？…` 切句，每句汉字均值 | ≤ 40 字 | 书配置 `平均句长 ≤35` |
-| H3 | 平均段长 | 每个自然段汉字均值 | ≤ 180 字 | 书配置 `平均段长 ≤150` |
-| H4 | 单段上限 | 最长自然段汉字数 | ≤ 400 字 | 固定 |
-| H5 | 连续叙述 | 连续无对话的自然段数 | ≤ 7 段（第 8 段起 FAIL） | 固定 |
-| H6 | 章末钩子 | 正文末尾 200 字内需有「？」或钩子信号词 | 必须命中 | 题材包决定信号词库 |
-| H7 | 套路句 | 见第二节黑名单 | 见限额 | 固定 |
-| H8 | 句式重复 | 段首 4 字重复 ≥3 次 / 句尾 6 字重复 ≥3 次 | 均不得出现 | 固定 |
-| H9 | 三要素卡 | `reports/<章>-draft-plot.md` 必含 目标 / 阻碍 / 代价 | 缺一即 FAIL | 模板见 `46-genre-packs.md` 第二节 |
+| # | 指标 | 口径 | 阈值来源 | 书配置覆盖 |
+|---|------|------|---------|-----------|
+| H1 | 对话占比 | 引号内汉字数 ÷ 正文汉字总数 | 分型 `dialogue` 区间（P10–P90） | 只能收紧（取交集） |
+| H2 | 平均句长 | 以 `。！？…` 切句，每句汉字均值 | 分型 `sentence_max`（P90） | 只能调小 |
+| H3 | 平均段长 | 每个自然段汉字均值 | 分型 `para_avg_max`（P90） | 只能调小 |
+| H4 | 单段上限 | 最长自然段汉字数 | 分型 `para_max`（P90×1.2） | 只能调小 |
+| H5 | 连续叙述 | 连续无对话的自然段数 | 分型 `narration_run_max`（P90×1.2） | 只能调小 |
+| H6 | 章末钩子 | 末句须有落点，类型 ≠ 平收 | `classify_hook` 六型 | 分型决定合法类型集合 |
+| H7 | 套路句 | 见第二节黑名单 | 每千字 P90 密度（总结腔绝对 0） | — |
+| H8 | 句式重复 | 段首 4 字 / 句尾 6 字重复 | `max(3, P90)` | — |
+| H9 | 三要素卡 | `reports/<章>-draft-plot.md` 必含 目标 / 阻碍 / 代价 | 缺一即 FAIL | — |
+| H10 | 比喻密度 | （像/仿佛/如同/宛如/好似）次数 ÷ 千字 | 分型 `metaphor` 区间（P10–P90） | 只能收紧 |
+| H11 | 钩子类型 | 末句类型须在目标类型集合内 | 分型 `hook_types`（逐章实测） | — |
 
-> 说明：H6 的"钩子信号词"是**窄口径兜底**，不替代人工判断。通过 H6 只说明"章末有问题/威胁"，
-> 是否真有拉力由 editor 复核（见第四节）。
+> H6 的判定不再是"末尾 200 字出现「？」"，而是**末句类型**：疑问 / 禁令 / 新钩 / 宣言 / 悬置；
+> 「平收」= 无落点，直接 FAIL。分类算法见 `52-style-profile.md` 2.3。
+
 
 ## 二、黑名单（AI 腔与模板句）
 
-| 词/句式 | 每章上限 | 说明 |
+> 上限 = 每千字命中次数 ≤ 目标书同词 P90（`ban_per_1k`）。下表为 JSON 缺失时的旧兜底值。
+
+| 词/句式 | 兜底上限 | 说明 |
 |---------|---------|------|
 | 总的来说 / 综上所述 / 值得注意的是 / 不难看出 / 众所周知 | **0** | 总结腔，网文正文禁用 |
 | 仿佛 / 似乎 | **0** | 模糊比拟，改为具体动作或感官 |
@@ -56,14 +63,26 @@
 
 | 指标 | 脚本常量/参数 | 位置 |
 |------|-------------|------|
-| H1 | `DIALOGUE_DEFAULT` / 书配置 `对话比` | `check_chapter_quality.py` |
-| H2-H4 | `SENTENCE_MAX` / `PARA_AVG_MAX` / `PARA_MAX` | 同上 |
-| H5 | `NARRATION_RUN` | 同上 |
-| H6 | `HOOK_WINDOW` / `HOOK_SIGNALS` | 同上 |
-| H7 | `BAN_ABSOLUTE` / `BAN_LIMIT` | 同上 |
-| H8 | `open_dup` / `end_dup` 逻辑 | 同上 |
+| H1-H5、H10、H11 | 分型 JSON `thresholds`（`dialogue/sentence_max/para_avg_max/para_max/narration_run_max/metaphor/hook_types`） | `references/style-profiles/*.json` + `style_profiles.py` |
+| 分型判定 | `detect_profile()` / `GENRE_PROFILE_DEFAULTS` | `style_profiles.py` |
+| 阈值推导 | `derive_thresholds()`（P10–P90 / P90 / P90×1.2） | `style_profiles.py` |
+| 钩子分类 | `classify_hook()`（六型） | `style_profiles.py` |
+| H6 | 末句 `hook_type != 平收` | `check_chapter_quality.py` |
+| H7 | `ban_per_1k` 密度判定 / `BAN_ABSOLUTE` | 同上 |
+| H8 | `open_dup_max` / `end_dup_max` | 同上 |
 | H9 | `find_card()` + `目标/阻碍/代价` | 同上 |
-| 软性 | `TURN_WORDS` | `measure_prose_metrics.py` |
+| 软性 | `TURN_WORDS` / `metaphor_density` | 同上 |
+
+### 5.1 单章 rubric（11 维 · 满分 100）
+
+```
+对话区间 14 · 句长 9 · 段长 9 · 连叙密度 7 · 章末钩子 10 · 钩子类型 8
+· 比喻密度 8 · 三要素卡 14 · 套路句 10 · 句式重复 7 · 转折密度 4
+```
+
+- 维度内**按超出幅度线性扣分**（`_graded`），不再"差 0.1 扣满"。
+- 单章 < 75 → FAIL；书级 `book_rubric = 0.9 × 均分 + 0.1 × 钩子分布匹配度`。
+- 语料回归（`--corpus-mode`）剔除「三要素卡」后按 86 权重归一化，只评分不判硬闸。
 
 ## 六、与旧门禁的关系（避免重复判定）
 

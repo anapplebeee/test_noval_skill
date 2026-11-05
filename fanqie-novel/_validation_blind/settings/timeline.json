@@ -1,0 +1,10 @@
+{
+  "anchor_date": "2026-11-01",
+  "events": [
+    {"chapter": 1, "day_offset": 0, "date": "2026-11-01", "label": "苏婉坠楼当夜，江迟现场触读遗书"},
+    {"chapter": 2, "day_offset": 0, "date": "2026-11-01", "label": "当夜至次日白天：三项验证、文具店买纸线索"},
+    {"chapter": 3, "day_offset": 0, "date": "2026-11-01", "label": "当夜二次进馆，对面旧楼有人拍照"},
+    {"chapter": 4, "day_offset": 1, "date": "2026-11-02", "label": "走访老赵、被停职、查到仁济后勤产权"},
+    {"chapter": 5, "day_offset": 2, "date": "2026-11-03", "label": "用电记录与平面图确认四楼夹层，夜里回馆"}
+  ]
+}
