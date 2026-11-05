@@ -166,7 +166,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 当用户要求"锁一本热书 → 拆结构 → 写同构新作"时，走以下六步，**不与上面的五阶段混用**：五阶段保证单章质量，本模式保证全书骨架相似。
 
 1. **结构档案**：只锁一本目标书（题材匹配 > 标题功能密度 > 正文可得性），产出 `_structure_profile/<简写>.md`：分卷/分章、每章 `功能|族|节拍|钩子|强度|信息差`、关系网、升级曲线、语言参数。口径见 `references/50-structure-template.md`、`53-function-families.md`、`51-arc-model.md`、`52-style-profile.md`。
-   - **先归纳功能族**：跑 `python scripts/derive_slots.py --book-dir <原书目录> --chapters 3 --out <档案目录>/slots.json`，得到族标签 + 置信度 + 归因理由 + 族配比；资料不足时按 `53` 第四节降级并标 `needs_review`。禁止手填 30 个题材专属槽位。
+   - **先归纳功能族**：跑 `python scripts/derive_slots.py --book-dir <原书目录> --chapters 3 --out <档案目录>/slots.json`，得到族标签 + 置信度 + 归因理由 + 族配比；资料不足时按 `53` 第四节降级并标 `needs_review`。禁止手填 30 个题材专属槽位。可逐层加输入：`--synopsis <公开简介>`（标题+简介）、`--sample-dir <前N章样本>`（三层）；写完首章后 `--feedback <自写章节目录> --fixed <已写章号:族> --sequence-prior` 做迭代校准（回喂只能用自写正文，禁止用原书正文中途校准）。报告须按 `layers` 分列"仅标题 / +简介 / +样本"的分数，不得混算平均。
    - **先定分型**：跑 `python scripts/style_profiles.py --build <原书目录> --profile dialogue-driven|narrative-driven --book <书名> --out references/style-profiles/<profile>.json`，得到逐章实测阈值与钩子分布；分型判定见 `52` 第一节。禁止手填阈值。
    - **语言目标区间进卡**：句长 / 段长 / 比喻密度 / 钩子类型分布四项必须写进 `style-card.md`，作为生成期显式约束。
 2. **风格提取卡**：动笔前必须先产出 `settings/style-card.md`，从 2–3 部同题材热作提炼 6–8 条结构与语言模式（≥4 条带数字），作为本次写作的显式约束。模板与判定见 `references/49-style-analysis.md`；未产出卡片不得进入第 4 步。
@@ -175,7 +175,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
    - 阶段一 · 大纲卡片：每章先写 `reports/<章>-draft-plot.md`，四格齐全：本章目标 / 阻碍 / 代价 / 情绪回报 + 章末钩子；缺一格不得开写正文。
    - 阶段二 · 分节拍生成：按节拍序列一次只写本章，2–4 句一段，不提前消费下一章功能；语言参数按 `49` 卡片 B 段取值。
    - 自评：用 `check_chapter_quality.py --report` + `48-style-quality-spec.md` 评分表逐项打分；任一硬项未达 → 只重写该节拍，最多 3 轮；3 轮仍不达则停下报缺口，不降阈值。
-   - 句长分布：门禁 `warns` 报「平均句长 < 分型下限 / P50」时，跑 `python scripts/rewrite_sentence_length.py --dir <章节目录> --profile <分型> --apply` 做定点合句（只改引号外叙述，台词不动），再复跑门禁；目标区间取 `references/style-profiles/<profile>.json` 的 `sentence_min / sentence_target / sentence_max`，不写常数。
+   - 句长分布：门禁 `warns` 报「平均句长 < 分型下限 / P50」时，跑 `python scripts/rewrite_sentence_length.py --dir <章节目录> --profile <分型> --target-mean <目标均值> --apply` 做定点合句 + 归述合并 + 目标分布约束（只改引号外叙述，台词字面不动），再复跑门禁；目标区间取 `references/style-profiles/<profile>.json` 的 `sentence_min / sentence_target / sentence_max`，不写常数。报告须同时给 P25/P50/P75/P90，避免用少数长句撑均值。
 5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90（盲测验收线另设 ≥75）；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 过 [19]。
 6. **修订**：结构分不足 → 先看 `family_diagnostics` 的族级缺口（缺哪族、缺在卷几），再补缺失功能章或纠正顺序（≤3 轮）；文本分超标 → 只重写重合片段，不动骨架。每轮在 `run-log.md` 记录分数与改动。
 

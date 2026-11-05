@@ -22,6 +22,16 @@ derive_slots.py — 从目标书公开目录 + 有限正文样本自动归纳「
   --format table     输出 Markdown 槽位表
   --json             输出 JSON 到 stdout
 
+三层输入（2026-11-05 第五轮，可独立缺失、逐层降级）：
+  L1 标题层      `--toc` / `--book-dir` / `--profile`，只用标题（+节拍）特征
+  L2 简介层      `--synopsis <file|text>`，追加目标书**公开简介**的全局族先验
+  L3 样本层      `--sample-dir <dir> --samples N`（或 `--book-dir --chapters N`），
+                 追加前 N 章正文样本学到的「书名术语 → 族」共现关联
+迭代校准（第五轮）：
+  --feedback <dir>     回喂**自己生成**的章节正文（chNNN.md，仅学术语，不学原书正文）
+  --fixed <json>       已写章节的族序列 {章号: 族}，作为前缀锁定
+  --sequence-prior     启用前缀一致性转移先验（由 10 族定义推导，非本书标注）
+
 降级路径（输出 degraded 字段，生成报告必须写明）：
   title-only    有标题、无正文/节拍 → 只用标题特征 + 位置先验，置信度 ≤0.72
   sparse-title  标题 1–4 条 → 能判的判，其余按位置先验，置信度 ≤0.50，needs_review
@@ -163,8 +173,66 @@ STRONG_EMOTION = re.compile(
     r"涨工资|赢了|庆功|庆祝|团聚|获救|松了口气|放心|安心|满足|幸福|甜蜜|"
     r"拥抱|亲吻|开心|欣喜|得意|温柔|心动|脸红")
 
+# 转述句式：世界规则/情报以「听说/帖子/广播/警告」形式出现（样本层专用）。
+REPORTED_INFO = re.compile(r"帖子|据说|说过|听说|传闻|广播|电台|报道|留言|警告|公告|消息")
+
 SOURCE_WEIGHT = {"title": 0.75, "beat": 0.85, "body": 1.0}
 SOURCE_CAP = {"title": 0.72, "beat": 0.88, "body": 0.95}
+
+# 三层输入权重（第五轮）。数值在实现时先验设定，未用任何金标回调：
+#   BOOK_PRIOR_W：简介的全局族先验，只做弱修正，不覆盖强行为证据；
+#   BOOK_TERM_W：样本里学到的「术语→族」共现关联，同一术语取最大关联，避免长标题叠加。
+BOOK_PRIOR_W = 0.12
+BOOK_TERM_W = 0.28
+SEQ_W = 0.08
+
+# 样本术语里排除纯功能词二元组，避免「不是/这个」这类句式词被当成书名术语。
+TERM_STOP = {
+    "不是", "就是", "这个", "那个", "一个", "自己", "什么", "怎么", "因为",
+    "所以", "但是", "如果", "他们", "我们", "你们", "时候", "现在", "已经",
+    "还是", "只是", "这样", "那样", "这里", "那里", "出来", "起来", "下来",
+    "可以", "没有", "不会", "不能", "应该", "需要", "知道", "觉得", "看到",
+    "听到", "开始", "继续", "东西", "事情", "地方", "一下", "有点", "然后",
+}
+
+# 简介是营销/摘要文体，不是章节正文：只用一套**跨书通用**的世界观词表做全局先验，
+# 不改标题/正文路径的判定词表（避免简介词污染既有准确率）。
+SYNO_FEATURES = {
+    "intro": r"开局|一开始|第一天|新人|陌生|初次",
+    "escalate": r"升级|进化|蜕变|改造|改装|装载|系统|强化|扩建|觉醒|解锁|变强",
+    "new_fact": r"序列|超凡|奇物|诡异|规则|秘密|真相|实验|编号|百种|奇异|传说",
+    "loss": r"危机|杀不死|无法杀死|危险|禁区|沦陷|绝望|代价|缺|牺牲|失守",
+    "confront": r"追杀|追逐|对抗|冲突|仇|抢|夺|厮杀|围杀",
+    "payoff": r"回收|兑现|伏笔|谜底|旧物|档案",
+    "reversal": r"反转|竟然|背叛|冒充|内鬼|伪装",
+    "emotion": r"希望|获救|团聚|温暖|解气|痛快|逆袭",
+    "transit": r"迁徙|公路|赶路|路线|营地|求生|车队|旅程|流浪",
+    "close": r"结局|终局|闭环|收束",
+}
+
+
+def _syn_scores(text: str) -> dict:
+    """简介全局族先验：按命中次数计强度，次数多的族代表本书的主引擎。"""
+    out = {}
+    for name, pat in SYNO_FEATURES.items():
+        hits = len(re.findall(pat, text))
+        if hits:
+            out[name] = min(2.0, 0.15 + 0.08 * hits)
+    return out
+
+# 不是本书人工标注，也不参与 L1/L2/L3 分层测评（只在迭代校准 --sequence-prior 时启用）。
+NEXT_PREF = {
+    "引入": ["升级", "过渡", "对抗"],
+    "升级": ["过渡", "揭示", "对抗"],
+    "揭示": ["对抗", "升级", "过渡"],
+    "对抗": ["代价", "情绪回报", "过渡"],
+    "代价": ["对抗", "升级", "情绪回报"],
+    "回收": ["对抗", "揭示", "收束"],
+    "转折": ["代价", "对抗", "揭示"],
+    "情绪回报": ["过渡", "升级", "对抗"],
+    "过渡": ["对抗", "升级", "揭示"],
+    "收束": [],
+}
 
 # 题材先验族配比（只在 prior-only 降级时使用；不是生成期常数）
 GENRE_PRIOR = {
@@ -213,9 +281,11 @@ def _features(text: str, title_only: bool = False) -> tuple[dict, list]:
     return scores, evidence
 
 
-def _score(text: str, x: float, first: bool, last: bool,
-           title_only: bool = False) -> tuple[str, float, list, float]:
-    feats, ev = _features(text, title_only=title_only)
+def _raw_scores(feats: dict, text: str) -> dict:
+    """行为特征 → 族原始分（含冲突弱化与情绪强弱语义）。
+
+    第五轮的简介先验/样本术语共用这份映射，保证「层的输入」不改族判定语义。
+    """
     raw = {f: 0.0 for f in FAMILIES}
     raw["引入"] += feats.get("intro", 0.0)
     raw["升级"] += feats.get("escalate", 0.0)
@@ -247,6 +317,85 @@ def _score(text: str, x: float, first: bool, last: bool,
             raw["转折"] *= 0.6
         elif feats.get("emotion", 0) < 0.85:
             raw["情绪回报"] = 0.0
+    return raw
+
+
+def _sample_raw(feats: dict, text: str) -> dict:
+    """样本层的句级判读：在原始行为分上补「转述/传闻」语义。
+
+    样本里出现的世界规则，常以帖子/广播/据说/警告等**转述**形式给出；
+    这类句子是「信息被揭示」，不是「能力被升级」。该语义只用于学术语关联，
+    不回灌标题/正文路径，避免影响既有准确率。
+    """
+    raw = _raw_scores(feats, text)
+    if REPORTED_INFO.search(text):
+        raw["揭示"] += 0.5
+        raw["升级"] *= 0.6
+        raw["对抗"] *= 0.8
+    return raw
+
+
+def _book_context(synopsis: str, sample_text: str) -> dict:
+    """L2/L3 的书籍级上下文：简介全局先验 + 样本术语共现关联。
+
+    两层都可独立缺失；缺失的那一层不产生任何加分，等价于退回下一层。
+    """
+    ctx = {"prior": None, "assoc": None}
+    synopsis = re.sub(r"【[^】]*】", "", synopsis)  # 去掉【题材标签】营销块
+    if synopsis.strip():
+        feats = _syn_scores(synopsis)
+        raw = {"引入": feats.get("intro", 0.0), "升级": feats.get("escalate", 0.0),
+               "揭示": feats.get("new_fact", 0.0), "对抗": feats.get("confront", 0.0),
+               "代价": feats.get("loss", 0.0), "回收": feats.get("payoff", 0.0),
+               "转折": feats.get("reversal", 0.0), "情绪回报": feats.get("emotion", 0.0),
+               "过渡": feats.get("transit", 0.0), "收束": feats.get("close", 0.0)}
+        total = sum(raw.values())
+        if total > 0:
+            ctx["prior"] = {f: round(raw[f] / total, 4) for f in FAMILIES}
+    if sample_text.strip():
+        assoc = _term_assoc(sample_text)
+        if assoc:
+            ctx["assoc"] = assoc
+    return ctx
+
+
+def _term_assoc(text: str) -> dict:
+    """从样本正文学「术语 → 族」共现关联（只用行为特征，不用任何金标）。"""
+    sents = [s for s in re.split(r"[。！？!?…\n]+", text) if cjk(s) >= 4]
+    counts = Counter()
+    for s in sents:
+        clean = "".join(re.findall(r"[\u4e00-\u9fff]", s))
+        for n in (2, 3, 4):
+            for i in range(len(clean) - n + 1):
+                counts[clean[i:i + n]] += 1
+    terms = {t for t, c in counts.items() if c >= 3}
+    if not terms:
+        return {}
+    acc = {t: Counter() for t in terms}
+    for s in sents:
+        feats, _ = _features(s)
+        raw = _sample_raw(feats, s)
+        total = sum(raw.values())
+        if total <= 0:
+            continue
+        for t in terms:
+            if t in s:
+                for f, v in raw.items():
+                    acc[t][f] += v / total
+    out = {}
+    for t, c in acc.items():
+        total = sum(c.values())
+        if total > 0:
+            out[t] = {f: c.get(f, 0) / total for f in FAMILIES}
+    return out
+
+
+def _score(text: str, x: float, first: bool, last: bool,
+           title_only: bool = False, ctx: dict | None = None,
+           prev_family: str | None = None, seq_prior: bool = False
+           ) -> tuple[str, float, list, float]:
+    feats, ev = _features(text, title_only=title_only)
+    raw = _raw_scores(feats, text)
 
     # 裁决顺序（见 references/53 第六节）：强行为优先，位置先验只做弱修正
     # 语义裁决：显式正面对撞/压力释放优先于「升级」这种共现兜底族。
@@ -261,6 +410,33 @@ def _score(text: str, x: float, first: bool, last: bool,
         scores["引入"] += 0.35
     if last:
         scores["收束"] += 0.55
+
+    # L2：简介全局先验；L3：样本术语关联（同术语取最大关联，避免长标题叠加）。
+    # 先用本地证据算 baseline 置信度：本地证据强时先验几乎不介入，弱时才让书级上下文裁决。
+    _base = sorted(scores.values(), reverse=True)
+    _bm = (_base[0] - _base[1]) / (_base[0] + _base[1] + 1e-9) if _base else 0.0
+    prior_scale = max(0.0, 1.0 - _bm / 0.30)
+    if ctx and ctx.get("prior"):
+        for f in FAMILIES:
+            scores[f] += BOOK_PRIOR_W * prior_scale * ctx["prior"].get(f, 0.0)
+        ev.append(f"简介先验（缩放{prior_scale:.2f}）：" + "；".join(
+            f"{f}{ctx['prior'][f]:.2f}" for f in FAMILIES if ctx["prior"][f] >= 0.10))
+    if ctx and ctx.get("assoc"):
+        # 取标题里最长的命中术语（最具体），且只在本地证据弱时介入，避免通用词污染强证据章。
+        hit = max((t for t in ctx["assoc"] if t in text and t not in TERM_STOP),
+                  key=len, default=None)
+        term_scale = max(0.0, 1.0 - _bm / 0.20)
+        if hit and term_scale > 0:
+            for f, v in ctx["assoc"][hit].items():
+                scores[f] += BOOK_TERM_W * term_scale * v
+            ev.append(f"样本术语「{hit}」（缩放{term_scale:.2f}）：" + "；".join(
+                f"{f}{v:.2f}" for f, v in sorted(ctx["assoc"][hit].items(),
+                                                 key=lambda kv: -kv[1])[:3]))
+    # 迭代校准：前缀一致性（只在 --sequence-prior 时启用）
+    if seq_prior and prev_family:
+        for f in NEXT_PREF.get(prev_family, []):
+            scores[f] += SEQ_W
+        ev.append(f"前缀一致性：上一章 {prev_family} → 后继偏好")
 
     top = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
     fam, best = top[0]
@@ -341,13 +517,18 @@ def _prior_rows(n: int, genre: str) -> list:
             for i, f in enumerate(seq)]
 
 
-def derive(rows: list, source_level: str) -> dict:
+def derive(rows: list, source_level: str, ctx: dict | None = None,
+           seq_prior: bool = False, fixed: dict | None = None) -> dict:
     n = len(rows)
-    slots = []
+    fixed = {int(k): v for k, v in (fixed or {}).items()}
+    slots, prev_family = [], None
     for i, r in enumerate(rows):
         x = (i / (n - 1)) if n > 1 else 0.5
         first, last = i == 0, i == n - 1
-        if "family_hint" in r:
+        if r["no"] in fixed:
+            fam = fixed[r["no"]]
+            conf, margin, ev = 0.95, 0.0, ["feedback：本章正文已由作者写出，族由正文锁定"]
+        elif "family_hint" in r:
             fam = r["family_hint"]
             conf = 0.35
             ev = ["prior-only：按题材配比生成占位槽位"]
@@ -363,7 +544,9 @@ def derive(rows: list, source_level: str) -> dict:
             has_primary = bool(_features(primary, title_only=title_only)[0])
             text = primary if has_primary else (
                 primary + " " + (r.get("body") or "")[-220:]).strip()
-            fam, conf, ev, margin = _score(text, x, first, last, title_only=title_only)
+            fam, conf, ev, margin = _score(
+                text, x, first, last, title_only=title_only, ctx=ctx,
+                prev_family=prev_family, seq_prior=seq_prior)
             if r.get("body"):
                 src = "body"
             elif r.get("beat"):
@@ -371,6 +554,7 @@ def derive(rows: list, source_level: str) -> dict:
             else:
                 src = "title"
             conf = min(conf, SOURCE_CAP[src])
+        prev_family = fam
         slots.append({
             "no": r["no"],
             "title": r.get("title") or "",
@@ -379,7 +563,8 @@ def derive(rows: list, source_level: str) -> dict:
             "position_weight": round(pos_weight(fam, x), 3),
             "evidence": ev[:4],
             "ambiguous": bool(margin < 0.15) if margin else False,
-            "source": ("prior" if "family_hint" in r else
+            "source": ("feedback" if r["no"] in fixed else
+                       "prior" if "family_hint" in r else
                        "position-prior" if source_level == "position-only" else
                        "title+body" if r.get("body") else
                        "beat" if r.get("beat") else "title"),
@@ -454,8 +639,38 @@ def main() -> int:
     chapters = int(opt("--chapters", "3"))
     out = opt("--out")
     gold = opt("--gold")
+    synopsis = opt("--synopsis")
+    sample_dir = opt("--sample-dir")
+    samples = int(opt("--samples", "2"))
+    feedback = opt("--feedback")
+    feedback_n = int(opt("--feedback-n", "0")) or None
+    fixed_path = opt("--fixed")
+    seq_prior = "--sequence-prior" in args
     as_json = "--json" in args
     fmt = opt("--format", "text")
+
+    # 简介可以是文件路径，也可以直接是文本（--synopsis "…"）。
+    syn_text = ""
+    if synopsis:
+        p = Path(synopsis)
+        try:
+            syn_text = p.read_text(encoding="utf-8", errors="replace") if p.exists() else synopsis
+        except OSError:
+            syn_text = synopsis
+
+    def _read_bodies(paths: list[Path], n: int | None = None) -> tuple[str, list[int]]:
+        text, nos = "", []
+        for i, p in enumerate(sorted(paths)):
+            if n is not None and i >= n:
+                break
+            try:
+                body = p.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            text += body + "\n"
+            m = re.search(r"\d+", p.name)
+            nos.append(int(m.group()) if m else i + 1)
+        return text, nos
 
     rows, body_n, level = [], 0, "title-only"
     try:
@@ -475,6 +690,45 @@ def main() -> int:
         print(f"错误: {exc}")
         return 2
 
+    # L3 样本来源：book-dir 已读入的前 N 章正文，或显式 --sample-dir 的前 N 章。
+    sample_text = "".join(r["body"] for r in rows if r.get("body"))
+    sample_n = body_n
+    if sample_dir and not sample_text:
+        try:
+            sample_text, _ = _read_bodies(list(Path(sample_dir).glob("ch*.md")), samples)
+            sample_n = len([p for p in Path(sample_dir).glob("ch*.md")][:samples])
+        except (FileNotFoundError, OSError) as exc:
+            print(f"错误: 样本目录读取失败 {exc}")
+            return 2
+    # 迭代回喂：只读自己生成的章节正文（不读目标书正文）。
+    if feedback:
+        try:
+            fb_text, _ = _read_bodies(list(Path(feedback).glob("ch*.md")), feedback_n)
+            if fb_text.strip():
+                sample_text = (sample_text + "\n" + fb_text).strip()
+        except (FileNotFoundError, OSError) as exc:
+            print(f"错误: 回喂目录读取失败 {exc}")
+            return 2
+
+    layers = ["titles"]
+    if syn_text.strip():
+        layers.append("synopsis")
+    if sample_text.strip():
+        layers.append("samples")
+    if feedback:
+        layers.append("feedback")
+    if seq_prior:
+        layers.append("sequence-prior")
+    ctx = _book_context(syn_text, sample_text)
+
+    fixed = {}
+    if fixed_path:
+        try:
+            fixed = json.loads(Path(fixed_path).read_text(encoding="utf-8", errors="replace"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"错误: fixed 读取失败 {exc}")
+            return 2
+
     if not rows:
         n = int(opt("--n", "30"))
         rows = _prior_rows(n, genre)
@@ -486,9 +740,12 @@ def main() -> int:
         if not any(_features(r.get("title", ""))[0] for r in rows):
             level = "position-only"
 
-    result = derive(rows, level)
+    result = derive(rows, level, ctx=ctx, seq_prior=seq_prior, fixed=fixed)
     result["source"] = {"book_dir": book_dir, "toc": toc, "profile": profile,
-                        "body_chapters": body_n, "genre": genre}
+                        "body_chapters": body_n, "genre": genre,
+                        "synopsis": bool(syn_text.strip()), "sample_chapters": sample_n,
+                        "feedback": bool(feedback), "sequence_prior": seq_prior}
+    result["layers"] = layers
     if gold:
         try:
             result["evaluation"] = evaluate(Path(gold), result)
@@ -505,7 +762,7 @@ def main() -> int:
     elif fmt == "table":
         print(_table(result))
     else:
-        print(f"样本 {result['sample_n']} 章 · 降级级别 {result['degraded']} · "
+        print(f"样本 {result['sample_n']} 章 · 输入层 {'+'.join(result['layers'])} · "
               f"需复核 {result['needs_review']}")
         for s in result["slots"]:
             print(f"  {s['no']:>2} {s['family']:<5} conf={s['confidence']:.2f} "

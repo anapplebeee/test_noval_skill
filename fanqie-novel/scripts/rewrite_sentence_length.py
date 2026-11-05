@@ -141,11 +141,48 @@ def chapter_metrics(text: str, cfg: dict, th: dict, profile: str) -> dict:
     res = analyze(text, cfg, None, thresholds=th, profile=profile, corpus_mode=True)
     body = re.sub(r"^#.*$", "", text, flags=re.M)
     lens = sorted(cl(s) for s in re.split(r"[。！？!?…\n]+", body) if cl(s) >= 2)
-    p90 = lens[min(len(lens) - 1, int(len(lens) * 0.9))] if lens else 0
-    return {"avg_sentence": res["avg_sentence"], "sentence_p90": p90,
+
+    def _pct(p: float) -> int:
+        return lens[min(len(lens) - 1, int(len(lens) * p))] if lens else 0
+
+    return {"avg_sentence": res["avg_sentence"],
+            "sentence_p25": _pct(0.25), "sentence_p50": _pct(0.50),
+            "sentence_p75": _pct(0.75), "sentence_p90": _pct(0.90),
             "avg_para": res["avg_para"], "max_para": res["max_para"],
             "narration_run": res["narration_run"],
             "metaphor_density": res["metaphor_density"], "ratio": res["ratio"]}
+
+
+def _rewrite(text: str, lo: float, cap: float) -> str:
+    return "\n".join(fix_paragraph(line, lo, cap) for line in text.splitlines())
+
+
+def merge_attribution(text: str) -> str:
+    """写作环：把「引号内句号 + 紧随的归述」并成一句。
+
+    `“老伙计，别卡带。”他低声说。` → `“老伙计，别卡带，”他低声说。`
+    只改边界标点，不改台词字面；疑问/感叹句保留原标点，不合并。
+    """
+    return re.sub(r"。([”」』])(?=[^。！？\n]{0,45}[。！？])", r"，\1", text)
+
+
+def _reach_target(text: str, cfg: dict, th: dict, profile: str,
+                  target_mean: float, lo: float, cap: float) -> str:
+    """目标分布约束：均值未达 target 时，逐级放宽「偏短」门槛与单句上限。
+
+    只动写作，不动测量：每次放宽都重新走同一套写作规则（合句/拆句）。
+    """
+    best = text
+    best_mean = chapter_metrics(text, cfg, th, profile)["avg_sentence"]
+    for cap_mult in (1.0, 1.2, 1.35):
+        for step_lo in (lo, 28.0, 32.0, 36.0):
+            if best_mean >= target_mean:
+                break
+            cand = _rewrite(best, step_lo, cap * cap_mult)
+            m = chapter_metrics(cand, cfg, th, profile)["avg_sentence"]
+            if m > best_mean:
+                best, best_mean = cand, m
+    return best
 
 
 def main() -> int:
@@ -155,6 +192,7 @@ def main() -> int:
         return 0
     directory = target_file = profile = profile_file = None
     apply = as_json = False
+    target_mean = 0.0
     i = 0
     while i < len(args):
         a = args[i]
@@ -164,6 +202,9 @@ def main() -> int:
         elif a == "--file" and i + 1 < len(args):
             i += 1
             target_file = args[i]
+        elif a == "--target-mean" and i + 1 < len(args):
+            i += 1
+            target_mean = float(args[i])
         elif a == "--profile" and i + 1 < len(args):
             i += 1
             profile = args[i]
@@ -205,8 +246,12 @@ def main() -> int:
         # 合并门槛取 P50（target）：低于目标中位句长的叙述句才被视为"偏短"；
         # 合并后总长仍以 P90（hi）为上限，避免为了均值造出超长句。
         merge_lo = max(lo, target)
-        after_text = "\n".join(fix_paragraph(line, merge_lo, hi * MERGE_CAP_RATIO)
-                               for line in before_text.splitlines())
+        cap = hi * MERGE_CAP_RATIO
+        after_text = _rewrite(before_text, merge_lo, cap)
+        if target_mean > 0:
+            after_text = merge_attribution(after_text)
+            after_text = _reach_target(after_text, cfg, th, profile,
+                                       target_mean, merge_lo, cap)
         b = chapter_metrics(before_text, cfg, th, profile)
         a = chapter_metrics(after_text, cfg, th, profile)
         changed = sum(1 for x, y in zip(before_text.splitlines(), after_text.splitlines()) if x != y)
@@ -222,7 +267,8 @@ def main() -> int:
     mean_b = round(sum(r["before"]["avg_sentence"] for r in rows) / len(rows), 2) if rows else 0.0
     mean_a = round(sum(r["after"]["avg_sentence"] for r in rows) / len(rows), 2) if rows else 0.0
     out = {"profile": profile, "source": th.get("_source"),
-           "target": {"min": lo, "p50": target, "max": hi},
+           "target": {"min": lo, "p50": target, "max": hi,
+                      "target_mean": target_mean or None},
            "applied": apply, "mean_before": mean_b, "mean_after": mean_a,
            "rows": rows}
     if as_json:
@@ -233,7 +279,8 @@ def main() -> int:
     print("=" * 72)
     for r in rows:
         print(f"{r['chapter']:<12} 句长 {r['before']['avg_sentence']:>5.1f} → {r['after']['avg_sentence']:>5.1f} "
-              f"| P90 {r['before']['sentence_p90']:>3} → {r['after']['sentence_p90']:>3} "
+              f"| P25/50/75/90 {r['after']['sentence_p25']}/{r['after']['sentence_p50']}/"
+              f"{r['after']['sentence_p75']}/{r['after']['sentence_p90']} "
               f"| 段均 {r['after']['avg_para']:>5.1f} | 改写段 {r['changed_paras']}")
     print("-" * 72)
     print(f"均值 {mean_b} → {mean_a}（目标 P50 {target}）" + ("" if apply else "（未写盘，加 --apply 生效）"))
