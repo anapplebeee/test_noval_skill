@@ -35,7 +35,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 | 局部润色 | 语言档案 + 风格锚点 | **不改情节/关系/台账** |
 | 只读审稿 | editor 诊断 + 对应 check | 不改正文 |
 | 连载全流程 | 全角色链 + 门禁 | 受控写入 |
-| 结构同构/仿架构 | **50 结构模板 + 51 曲线 + 52 语言参数 + 53 功能族** + `derive_slots` + 两个 measure 脚本 | 新建 `_structure_profile/` 与 `_validation_struct/`，不覆盖既有书 |
+| 结构同构/仿架构 | **50 结构模板 + 51 曲线 + 52 语言参数 + 53 功能族** + `structure_rules` + `derive_slots` + `build_derived_outline` + 两个 measure 脚本 | 新建 `_structure_profile/` 与 `_validation_struct/`，不覆盖既有书 |
 
 细则与 Profile 五维见 `references/45-creative-routing-and-guardrails.md`。简单润色/审稿禁止自动加载立项、全书调研与台账提交。
 
@@ -171,6 +171,9 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
    - **语言目标区间进卡**：句长 / 段长 / 比喻密度 / 钩子类型分布四项必须写进 `style-card.md`，作为生成期显式约束。
 2. **风格提取卡**：动笔前必须先产出 `settings/style-card.md`，从 2–3 部同题材热作提炼 6–8 条结构与语言模式（≥4 条带数字），作为本次写作的显式约束。模板与判定见 `references/49-style-analysis.md`；未产出卡片不得进入第 4 步。
 3. **逐章映射表**：新书 `outline.md` 表头固定 `章 | 卷 | 功能 | 族 | 节拍 | 钩子 | 强度 | 信息差`；`族` 列只能取 10 族之一，逐章写"原书章 → 族 → 新壳事件 → 允许偏差"，外壳替换 ≥6 维（职业/地点/异常物/历史事件/反派/组织）。
+   - **正式生成链路（第九轮并入）**：`derive_slots` → `build_derived_outline.py` → `measure_structure_similarity.py`。槽位 JSON 已含 `beat`（由 `scripts/structure_rules.py` 的**题材无关**族→三拍规则展开，不含任何具体书的人名/情节/设定）；生成大纲必须走
+     `python scripts/build_derived_outline.py --slots <slots.json> --out <outline.md> --title <书名> [--chapters N]`
+     （`--chapters` 用于与档案章数对齐），再对产物评分。禁止在大纲里手填节拍或另写旁路生成脚本，否则 `check_all` 看到的不是并入后的真实结果。
 4. **两阶段写作 + 强制修订环**：
    - 阶段一 · 大纲卡片：每章先写 `reports/<章>-draft-plot.md`，四格齐全：本章目标 / 阻碍 / 代价 / 情绪回报 + 章末钩子；缺一格不得开写正文。
    - 阶段二 · 分节拍生成：按节拍序列一次只写本章，2–4 句一段，不提前消费下一章功能；语言参数按 `49` 卡片 B 段取值。

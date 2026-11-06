@@ -49,6 +49,7 @@ from collections import Counter
 from pathlib import Path
 
 import genre_slots  # 第七轮：显式声明题材包时注入该包的可判别槽位
+from structure_rules import beat_track  # 第九轮：族 -> 题材无关的三拍节拍
 
 FAMILIES = ("引入", "升级", "揭示", "对抗", "代价", "回收",
             "转折", "情绪回报", "过渡", "收束")
@@ -577,6 +578,7 @@ def derive(rows: list, source_level: str, ctx: dict | None = None,
             "no": r["no"],
             "title": r.get("title") or "",
             "family": fam,
+            "beat": beat_track(fam),
             "confidence": round(conf, 3),
             "position_weight": round(pos_weight(fam, x), 3),
             "evidence": ev[:4],
