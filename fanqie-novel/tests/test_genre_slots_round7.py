@@ -74,11 +74,18 @@ class ConfusionTest(unittest.TestCase):
         # 本轮不新增仙侠包：玄幻/仙侠/西幻合并为 fantasy（报告如实标注）
         self.assertNotIn("xianxia", GS.PACKS)
 
-    def test_infinite_flow_slot_lives_in_scifi(self):
+    def test_infinite_flow_has_own_pack(self):
         text = "快穿任务结算：宿主完成副本，主神发放积分。"
-        self.assertEqual(GS.classify(text)[0]["genre"], "scifi")
-        slot = next(s for s in GS.PACKS["scifi"]["slots"] if s["name"] == "任务位面（无限流）")
-        self.assertIn("快穿", slot["cues"])
+        self.assertEqual(GS.classify(text)[0]["genre"], "infinite")
+        names = [s["name"] for s in GS.PACKS["infinite"]["slots"]]
+        self.assertIn("副本通关结算", names)
+        self.assertNotIn("任务位面（无限流）", [s["name"] for s in GS.PACKS["scifi"]["slots"]])
+
+    def test_infinite_gate_rejects_single_world_system_novel(self):
+        # 系统流单世界：有宿主/任务/抹杀，但没有多世界切换证据 → 不得判无限流
+        text = "任务共享系统绑定，宿主完成任务，失败就被抹杀。"
+        self.assertFalse(GS.infinite_gate(text)["passed"])
+        self.assertNotEqual(GS.classify(text)[0]["genre"], "infinite")
 
 
 class FeatureInjectionFallbackTest(unittest.TestCase):

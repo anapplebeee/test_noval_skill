@@ -16,7 +16,7 @@ prior-only 降级路径，不参与标题/正文判定。因此「独立发现�
 只在调用方**显式声明** `--genre` 时启用，避免改变未声明题材的既有准确率。
 
 用法：
-  python genre_slots.py --census                 # 六包覆盖普查
+  python genre_slots.py --census                 # 七包覆盖普查
   python genre_slots.py --negative <dir> ...     # 负样本：异题材章节应被拒绝
   python genre_slots.py --confuse <dir> ...      # 混淆：近邻题材归属
 """
@@ -209,9 +209,46 @@ PACKS: dict[str, dict] = {
             {"name": "真相一角", "family": "转折",
              "cues": ["实验", "阴谋", "广播", "真相", "幕后", "样本编号"],
              "syntax": "原以为自然，实为人为", "structure": "认知翻转，改变阵营选择"},
-            {"name": "任务位面（无限流）", "family": "升级",
-             "cues": ["快穿", "任务", "宿主", "位面", "积分", "主神", "轮回", "副本", "通关"],
-             "syntax": "任务面板＋结算奖励", "structure": "完成一个位面任务，兑换下一轮资源"},
+        ],
+    },
+    # 第八轮：无限流单列（方案 A）。与 urban-growth 的边界：
+    #   都市系统流的「系统/奖励/签到/打脸」不进本包；
+    #   本包只认「世界切换 + 制度化任务/主神/系统空间」两类证据同时存在。
+    # 与 fantasy 的边界：玄幻的「轮回/秘境/传承」不进本包；
+    #   本包不要求境界/功法，只要求位面/副本/结算结构。
+    "infinite": {
+        "label": "无限流（快穿/副本/轮回）",
+        "slots": [
+            {"name": "多世界切换", "family": "引入",
+             "cues": ["快穿", "位面", "小世界", "任务世界", "世界线", "诸天", "时空", "穿成"],
+             "title_cues": ["快穿", "位面", "小世界", "诸天"],
+             "syntax": "此世界/上一世界/下一个世界＋身份替换",
+             "structure": "同一主角在两个以上世界拥有不同身份"},
+            {"name": "宿主与主神契约", "family": "升级",
+             "cues": ["宿主", "主神", "系统空间", "任务面板", "绑定", "还愿", "任务者"],
+             "title_cues": ["主神", "宿主", "任务者"],
+             "syntax": "发布任务/绑定/还愿＋可结算奖励",
+             "structure": "完成任务即兑换下一次穿越资源"},
+            {"name": "副本通关结算", "family": "回收",
+             "cues": ["副本", "通关", "结算", "积分", "兑换", "评价"],
+             "title_cues": ["副本", "通关"],
+             "syntax": "通关条件＋结算面板",
+             "structure": "一个副本闭环后才开启下一个"},
+            {"name": "死亡重置与循环", "family": "代价",
+             "cues": ["死亡", "抹杀", "重置", "回档", "读档", "犯规", "试用期", "循环"],
+             "title_cues": ["重置", "回档", "循环"],
+             "syntax": "失败/死亡＋回到起点或扣除资源",
+             "structure": "本轮损失不可带到下一轮，或清零重来"},
+            {"name": "队伍与轮次", "family": "过渡",
+             "cues": ["队友", "队伍", "轮次", "组队", "匹配", "同批"],
+             "title_cues": ["队友", "轮次", "组队"],
+             "syntax": "同批进入者＋轮次编号",
+             "structure": "多人竞争同一通关名额，无状态跃迁"},
+            {"name": "系统规则与人设约束", "family": "揭示",
+             "cues": ["规则", "禁止", "人设", "原主", "违规", "惩罚", "监视"],
+             "title_cues": ["规则", "人设", "违规"],
+             "syntax": "规则条款＋违规后果",
+             "structure": "规则改变主角可选行动，不是氛围描写"},
         ],
     },
 }
@@ -264,6 +301,24 @@ def family_features(genre: str, title_only: bool = False) -> dict[str, list[tupl
     return out
 
 
+# 无限流的边界门：词表命中不等于题材归属。
+# 只有「世界切换证据」+「制度化任务证据（≥2 条，或 1 条+副本/结算）」同时成立，
+# 才允许 infinite 夺冠；否则退回次优包。该门是**归属门**，不是评分阈值。
+INFINITE_WORLD = {"快穿", "位面", "小世界", "任务世界", "世界线", "诸天", "系统空间"}
+INFINITE_INSTITUTION = {"快穿", "主神", "系统空间", "任务世界", "轮回空间",
+                        "任务面板", "任务者", "还愿"}
+INFINITE_SETTLE = {"副本", "通关", "结算", "积分"}
+
+
+def infinite_gate(text: str) -> dict:
+    world = {c for c in INFINITE_WORLD if c in (text or "")}
+    inst = {c for c in INFINITE_INSTITUTION if c in (text or "")}
+    settle = {c for c in INFINITE_SETTLE if c in (text or "")}
+    passed = bool(world) and (len(inst) >= 2 or bool(len(inst) >= 1 and settle))
+    return {"passed": passed, "world": sorted(world), "institution": sorted(inst),
+            "settle": sorted(settle)}
+
+
 def affinity(text: str, genre: str) -> float:
     """题材归属分：命中触发词去重后按字数加权，按本包 cue 总量归一（0–100）。"""
     cs = cue_set(genre)
@@ -279,6 +334,15 @@ def classify(text: str) -> list[dict]:
     scores = {g: affinity(text, g) for g in PACKS}
     ranked = sorted(({"genre": g, "label": PACKS[g]["label"], "score": s}
                      for g, s in scores.items()), key=lambda d: -d["score"])
+    # 无限流单列后最容易被「宿主/系统空间」这类单点词误触发：
+    # 未过边界门就整包退出本轮归属，而不是把分数改小。
+    gate = infinite_gate(text)
+    for d in ranked:
+        if d["genre"] == "infinite":
+            d["gate"] = "pass" if (gate["passed"] and d["score"] > 0) else "reject"
+            d["gate_evidence"] = gate
+    if not gate["passed"]:
+        ranked = [d for d in ranked if d["genre"] != "infinite"]
     if not ranked or ranked[0]["score"] <= 0:
         # 零命中 = 无法归属，显式拒绝而不是按字典序“命中”某个包
         return [{"genre": "unknown", "label": "无法归属", "score": 0.0,

@@ -94,7 +94,7 @@ def strip_md(text: str) -> str:
 QUOTE_RE = re.compile(r"[“\"「『]([^”\"」』]{1,500})[”\"」』]")
 
 
-GENRE_PACKS = {"urban-growth", "romance", "mystery", "fantasy", "historical", "scifi"}
+GENRE_PACKS = {"urban-growth", "romance", "mystery", "fantasy", "historical", "scifi", "infinite"}
 
 
 def read_config(path: Path | None):

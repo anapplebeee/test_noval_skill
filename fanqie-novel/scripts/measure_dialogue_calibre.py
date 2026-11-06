@@ -144,8 +144,26 @@ def summarize(files: list[Path]) -> dict:
     }
 
 
+def calibre_arg(value: str) -> str:
+    """门禁/分型口径防呆：只接受 current|strict。
+
+    宽松口径（把无引号转述也算对话）在第七轮实测中把《七楼的灯》从 3.14%
+    抬到 12.77%、把《开局被甩》抬到 40.65%，属系统性假阳性。任何脚本参数
+    传入 loose/fixed/宽松/转述 一律直接报错，避免有人改回宽松口径来“过门禁”。
+    """
+    v = (value or "").strip().lower()
+    if v in {"current", "strict"}:
+        return v
+    raise argparse.ArgumentTypeError(
+        f"--calibre「{value}」被禁止：门禁/分型只接受 current|strict。"
+        "宽松口径（+无引号转述）会造成假阳性（七楼 3.14→12.77、开局→40.65），"
+        "如需诊断请单独跑，不得用于判定或门禁。")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="对话占比口径核查（现行 vs 修正）")
+    ap.add_argument("--calibre", type=calibre_arg, default="current",
+                    help="只接受 current|strict；loose/fixed/宽松 直接报错（防呆）")
     ap.add_argument("--all", help="章节目录（ch*.md）")
     ap.add_argument("--book", action="append", default=[],
                     help="书目录，可重复；输出每本汇总")
@@ -176,6 +194,7 @@ def main() -> int:
 
     print("=" * 92)
     print("对话占比口径核查（现行=仅引号；严格修正=+破折号台词/引语动词冒号；宽松=+转述）")
+    print(f"口径策略：{args.calibre}（宽松口径已禁用：loose/fixed/宽松 参数会直接报错）")
     print("=" * 92)
     print(f"{'书':<26}{'章':>3}{'现行':>8}{'严格修正':>10}{'严格差':>8}{'宽松':>8}{'宽松差':>8}{'引号占比':>9}")
     print("-" * 92)

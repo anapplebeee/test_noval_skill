@@ -47,6 +47,7 @@ GENRE_PROFILE_DEFAULTS = {
     "fantasy": "mixed",
     "urban-growth": "dialogue-driven",
     "romance": "dialogue-driven",
+    "infinite": "mixed",
 }
 
 MIN_SAMPLE = 5  # 推导阈值的最少章数
