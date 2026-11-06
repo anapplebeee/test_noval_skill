@@ -19,6 +19,8 @@ derive_slots.py — 从目标书公开目录 + 有限正文样本自动归纳「
   --genre <pack>     无标题时的题材先验（mystery/scifi/…）
   --gold <json>      人工标注 {章号: 族}，计算吻合度与混淆矩阵
   --out <file>       写 JSON
+  --length N         第十轮 L2 口径：输入只有前 K 章时，外推到第 N 章（超出部分按位置先验，
+                     不读取目标书后续正文）
   --format table     输出 Markdown 槽位表
   --json             输出 JSON 到 stdout
 
@@ -762,12 +764,25 @@ def main() -> int:
         if not any(_features(r.get("title", ""), genre=slot_genre)[0] for r in rows):
             level = "position-only"
 
+    # 第十轮 L2 口径：只拿到前 K 章样本时，其余章节按位置先验外推（不读目标书后续内容）
+    length = int(opt("--length", "0") or 0)
+    extrapolated = 0
+    if length and length > len(rows):
+        for no in range(len(rows) + 1, length + 1):
+            x = (no - 1) / (length - 1)
+            rows.append({"no": no, "title": "",
+                         "family_hint": max(FAMILIES, key=lambda f: pos_weight(f, x))})
+            extrapolated += 1
+    elif length and length < len(rows):
+        rows = rows[:length]
+
     result = derive(rows, level, ctx=ctx, seq_prior=seq_prior,
                     fixed=fixed, genre=slot_genre)
     result["source"] = {"book_dir": book_dir, "toc": toc, "profile": profile,
                         "body_chapters": body_n, "genre": genre,
                         "synopsis": bool(syn_text.strip()), "sample_chapters": sample_n,
                         "feedback": bool(feedback), "sequence_prior": seq_prior}
+    result["extrapolated"] = extrapolated
     result["layers"] = layers
     if gold:
         try:

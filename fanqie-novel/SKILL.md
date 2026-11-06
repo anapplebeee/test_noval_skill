@@ -173,7 +173,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 3. **逐章映射表**：新书 `outline.md` 表头固定 `章 | 卷 | 功能 | 族 | 节拍 | 钩子 | 强度 | 信息差`；`族` 列只能取 10 族之一，逐章写"原书章 → 族 → 新壳事件 → 允许偏差"，外壳替换 ≥6 维（职业/地点/异常物/历史事件/反派/组织）。
    - **正式生成链路（第九轮并入）**：`derive_slots` → `build_derived_outline.py` → `measure_structure_similarity.py`。槽位 JSON 已含 `beat`（由 `scripts/structure_rules.py` 的**题材无关**族→三拍规则展开，不含任何具体书的人名/情节/设定）；生成大纲必须走
      `python scripts/build_derived_outline.py --slots <slots.json> --out <outline.md> --title <书名> [--chapters N]`
-     （`--chapters` 用于与档案章数对齐），再对产物评分。禁止在大纲里手填节拍或另写旁路生成脚本，否则 `check_all` 看到的不是并入后的真实结果。
+     （`--chapters` 用于与档案章数对齐），再对产物评分。L2 口径（只有前 5 章样本）下用 `derive_slots --length N` 把样本外推到全章，超出部分标 `prior`，不得读取目标书后续正文。禁止在大纲里手填节拍或另写旁路生成脚本，否则 `check_all` 看到的不是并入后的真实结果。
 4. **两阶段写作 + 强制修订环**：
    - 阶段一 · 大纲卡片：每章先写 `reports/<章>-draft-plot.md`，四格齐全：本章目标 / 阻碍 / 代价 / 情绪回报 + 章末钩子；缺一格不得开写正文。
    - 阶段二 · 分节拍生成：按节拍序列一次只写本章，2–4 句一段，不提前消费下一章功能；语言参数按 `49` 卡片 B 段取值。
