@@ -48,6 +48,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import genre_slots  # 第七轮：显式声明题材包时注入该包的可判别槽位
+
 FAMILIES = ("引入", "升级", "揭示", "对抗", "代价", "回收",
             "转折", "情绪回报", "过渡", "收束")
 
@@ -258,16 +260,23 @@ def pos_weight(family: str, x: float) -> float:
     return math.exp(-((x - peak) ** 2) / (2 * sigma ** 2))
 
 
-def _features(text: str, title_only: bool = False) -> tuple[dict, list]:
+def _features(text: str, title_only: bool = False,
+              genre: str | None = None) -> tuple[dict, list]:
     """返回特征强度（0–1）与归因理由。
 
     title_only=True 时追加目录标题专用特征；正文/节拍路径不受影响。
+    genre 显式给出时，追加该题材包的可判别槽位（genre_slots）。
     """
     scores, evidence = {}, []
     source = dict(FEATURES)
     if title_only:
         for name, pats in TITLE_FEATURES.items():
             source[name] = list(source.get(name, [])) + list(pats)
+    if genre:
+        for bucket, cues in genre_slots.family_features(
+                genre, title_only=title_only).items():
+            source[bucket] = list(source.get(bucket, [])) + [
+                (re.escape(cue), f"题材槽位·{slot}") for cue, slot in cues]
     for name, pats in source.items():
         hits = []
         for pat, why in pats:
@@ -337,7 +346,8 @@ def _sample_raw(feats: dict, text: str) -> dict:
     return raw
 
 
-def _book_context(synopsis: str, sample_text: str) -> dict:
+def _book_context(synopsis: str, sample_text: str,
+                  genre: str | None = None) -> dict:
     """L2/L3 的书籍级上下文：简介全局先验 + 样本术语共现关联。
 
     两层都可独立缺失；缺失的那一层不产生任何加分，等价于退回下一层。
@@ -355,13 +365,13 @@ def _book_context(synopsis: str, sample_text: str) -> dict:
         if total > 0:
             ctx["prior"] = {f: round(raw[f] / total, 4) for f in FAMILIES}
     if sample_text.strip():
-        assoc = _term_assoc(sample_text)
+        assoc = _term_assoc(sample_text, genre)
         if assoc:
             ctx["assoc"] = assoc
     return ctx
 
 
-def _term_assoc(text: str) -> dict:
+def _term_assoc(text: str, genre: str | None = None) -> dict:
     """从样本正文学「术语 → 族」共现关联（只用行为特征，不用任何金标）。"""
     sents = [s for s in re.split(r"[。！？!?…\n]+", text) if cjk(s) >= 4]
     counts = Counter()
@@ -375,7 +385,7 @@ def _term_assoc(text: str) -> dict:
         return {}
     acc = {t: Counter() for t in terms}
     for s in sents:
-        feats, _ = _features(s)
+        feats, _ = _features(s, genre=genre)
         raw = _sample_raw(feats, s)
         total = sum(raw.values())
         if total <= 0:
@@ -394,9 +404,10 @@ def _term_assoc(text: str) -> dict:
 
 def _score(text: str, x: float, first: bool, last: bool,
            title_only: bool = False, ctx: dict | None = None,
-           prev_family: str | None = None, seq_prior: bool = False
+           prev_family: str | None = None, seq_prior: bool = False,
+           genre: str | None = None
            ) -> tuple[str, float, list, float]:
-    feats, ev = _features(text, title_only=title_only)
+    feats, ev = _features(text, title_only=title_only, genre=genre)
     raw = _raw_scores(feats, text)
 
     # 裁决顺序（见 references/53 第六节）：强行为优先，位置先验只做弱修正
@@ -520,7 +531,8 @@ def _prior_rows(n: int, genre: str) -> list:
 
 
 def derive(rows: list, source_level: str, ctx: dict | None = None,
-           seq_prior: bool = False, fixed: dict | None = None) -> dict:
+           seq_prior: bool = False, fixed: dict | None = None,
+           genre: str | None = None) -> dict:
     n = len(rows)
     fixed = {int(k): v for k, v in (fixed or {}).items()}
     slots, prev_family = [], None
@@ -543,12 +555,13 @@ def derive(rows: list, source_level: str, ctx: dict | None = None,
             title_only = not r.get("body") and not r.get("beat")
             primary = " ".join(x for x in (r.get("title"), r.get("beat")) if x)
             # 标题/节拍已有行为线索时，不再引入正文（避免开篇回顾词污染判定）
-            has_primary = bool(_features(primary, title_only=title_only)[0])
+            has_primary = bool(_features(primary, title_only=title_only,
+                                         genre=genre)[0])
             text = primary if has_primary else (
                 primary + " " + (r.get("body") or "")[-220:]).strip()
             fam, conf, ev, margin = _score(
                 text, x, first, last, title_only=title_only, ctx=ctx,
-                prev_family=prev_family, seq_prior=seq_prior)
+                prev_family=prev_family, seq_prior=seq_prior, genre=genre)
             if r.get("body"):
                 src = "body"
             elif r.get("beat"):
@@ -637,7 +650,9 @@ def main() -> int:
     book_dir = opt("--book-dir")
     toc = opt("--toc")
     profile = opt("--profile")
-    genre = opt("--genre", "mystery")
+    genre_opt = opt("--genre")            # 显式声明才启用题材槽位
+    genre = genre_opt or "mystery"        # prior-only 的默认先验仍是 mystery
+    slot_genre = genre if genre_opt else None
     chapters = int(opt("--chapters", "3"))
     out = opt("--out")
     gold = opt("--gold")
@@ -721,7 +736,7 @@ def main() -> int:
         layers.append("feedback")
     if seq_prior:
         layers.append("sequence-prior")
-    ctx = _book_context(syn_text, sample_text)
+    ctx = _book_context(syn_text, sample_text, genre=slot_genre)
 
     fixed = {}
     if fixed_path:
@@ -739,10 +754,11 @@ def main() -> int:
         level = "sparse-title"
     if level == "title-only" and all(not r.get("body") and not r.get("beat") for r in rows):
         # 判断是否有任何行为特征；全空则降为 position-only
-        if not any(_features(r.get("title", ""))[0] for r in rows):
+        if not any(_features(r.get("title", ""), genre=slot_genre)[0] for r in rows):
             level = "position-only"
 
-    result = derive(rows, level, ctx=ctx, seq_prior=seq_prior, fixed=fixed)
+    result = derive(rows, level, ctx=ctx, seq_prior=seq_prior,
+                    fixed=fixed, genre=slot_genre)
     result["source"] = {"book_dir": book_dir, "toc": toc, "profile": profile,
                         "body_chapters": body_n, "genre": genre,
                         "synopsis": bool(syn_text.strip()), "sample_chapters": sample_n,
