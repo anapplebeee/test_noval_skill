@@ -12,8 +12,8 @@
 """
 from __future__ import annotations
 
-# 功能族 -> 三拍节拍。节拍词使用 measure_structure_similarity.BEAT_ARCH 的
-# 通用语义类，而不是任何一本书的词句。
+# 功能族 -> 三拍节拍。节拍词是通用语义类，取自 scripts/beat_ablation.py 的归档词表
+#（第十一轮删项后不再参与评分，仅作为分节拍写作的推进提示）。
 FAMILY_BEATS: dict[str, tuple[str, str, str]] = {
     "引入": ("察觉", "取证", "揭示"),
     "过渡": ("过渡", "日常", "情绪"),

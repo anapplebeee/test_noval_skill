@@ -10,6 +10,9 @@ measure_structure_similarity.py — 两本书/两份结构档案的"结构同构
   4) 冲突升级曲线 Pearson 相关                         20 分
 另输出信息差序列一致度（诊断项，不计分）。
 
+第十一轮消融结论（见 fanqie_round11_beat_ablation.md）：节拍项无正收益且
+打乱负样本不通过，按"证明不了就删"删除。分数口径变更见文件末 `main()` 输出。
+
 输入格式：Markdown 结构档案，需含两张表，表头列名固定——
   章节表：`章 | 卷 | 功能 | 节拍 | 钩子 | 强度 | 信息差`
   关系表：`角色 | 原型 | 欲望 | 障碍 | 秘密 | 关系`
@@ -51,40 +54,9 @@ FAMILY = {
     "盟友引入": "引入", "方法冲突": "过渡",
 }
 
-# 节拍原型：把自由书写的三元组归一到可比较的行为桶（顺序即优先级）
-BEAT_ARCH = [
-    ("察觉", ("目击", "看见", "现场", "窗后", "人影", "影子", "有东西", "看我",
-             "盯着", "注视", "对视", "抬头", "回头", "被注视")),
-    ("验证", ("校验", "验证", "比对", "核对", "计数", "规律", "三验", "墨龄",
-             "纸批", "笔压", "测谎", "回放", "辨认", "复检")),
-    ("反常", ("反常", "倒置", "漏洞", "悖论", "空帧", "空无", "空的", "缺失",
-             "未寻获", "失踪", "没有", "却", "不符")),
-    ("警告", ("警告", "短信", "禁令", "封口", "否认", "别", "禁", "二信")),
-    ("取证", ("查", "翻出", "检索", "调阅", "档案", "取证", "布点", "安装",
-             "装", "买", "雇", "潜入", "接入", "追", "走访", "询问", "审")),
-    ("侵入", ("侵入", "自启", "自动", "越界", "扩散", "逼近", "封锁", "停靠",
-             "开窗", "打开", "自己开")),
-    ("代价", ("代价", "失眠", "怀疑", "脆弱", "停职", "降权", "受限", "恐惧",
-             "心梗", "灭口", "封", "隐私")),
-    ("揭示", ("揭示", "确认", "身份", "名单", "证词", "时间锚", "历史", "查到",
-             "发现", "得知", "说", "证实", "细节")),
-    ("对抗", ("对峙", "逼问", "质问", "摊牌", "冲突", "宣战", "追捕", "逃",
-             "交手", "僵持")),
-    ("转折", ("反转", "原来", "其实", "伪造", "伪装", "假的", "镜像", "离职",
-             "背叛", "倒置")),
-    ("回收", ("回收", "复现", "重合", "旧档", "同一", "编号", "签名", "遗体",
-             "尸体", "病历", "也值过", "也做过", "缺失")),
-    ("收束", ("收束", "交接", "新钩", "余韵", "闭合", "结束", "最后")),
-    # 第十轮：日常/内省 原被 过渡/情绪 的键表吞掉，导致三拍坍缩成两拍。
-    # 单列成桶（更细粒度，不是放宽匹配）；并显式登记自身的桶名。
-    ("日常", ("日常", "起居", "吃饭", "睡觉", "闲聊", "散步", "作息", "例行",
-             "平常", "晒太阳")),
-    ("过渡", ("过渡", "等待", "守", "巡楼", "走访", "准备", "记录", "熬夜",
-             "值夜", "加班", "计数")),
-    ("内省", ("内省", "自省", "回想", "回忆", "心里", "念头", "想着", "暗自")),
-    ("情绪", ("情绪", "恐惧", "呼吸", "悬置", "冷", "笑", "哭", "松", "释然",
-             "温暖", "获救", "团聚", "安心", "悲悯", "压力")),
-]
+# 第十一轮：节拍项已删除（消融无正收益 + 打乱负样本不通过）。
+# 细拍 16 桶（含 日常/内省）与 V1 4 粗拍词表整体移入 scripts/beat_ablation.py，
+# 仅作历史归档与备选记录，不再参与正式评分，也不得回流到本文件。
 
 ARCH = {
     "主角": "主角", "观察者": "主角",
@@ -162,7 +134,7 @@ def parse_profile(path: str) -> dict:
             "no": int(re.search(r"\d+", r[i_no]).group()) if i_no is not None and re.search(r"\d", r[i_no]) else len(chapters) + 1,
             "vol": r[i_vol] if i_vol is not None else "",
             "fun": (r[i_fam].strip() if i_fam is not None else r[i_fun].strip()),
-            "beat": r[i_beat],
+            "beat": r[i_beat] if i_beat is not None else "",
             "intensity": _num(r[i_int]) if i_int is not None else 5.0,
             "gap": r[i_gap].strip() if i_gap is not None else "",
         })
@@ -273,13 +245,6 @@ def norm_seq(chs: list[dict]) -> list[str]:
     return out
 
 
-def _beat_arch(token: str) -> str:
-    for arch, keys in BEAT_ARCH:
-        if any(k in token for k in keys):
-            return arch
-    return token.strip()
-
-
 def family_diagnostics(pa: dict, pb: dict) -> dict:
     fa, fb = norm_seq(pa["chapters"]), norm_seq(pb["chapters"])
     from collections import Counter
@@ -321,13 +286,6 @@ def lcs_len(a: list[str], b: list[str]) -> int:
             cur.append(prev[j - 1] + 1 if x == y else max(prev[j], cur[j - 1]))
         prev = cur
     return prev[-1]
-
-
-def beats(chs: list[dict]) -> list[str]:
-    out = []
-    for c in chs:
-        out.extend(_beat_arch(x) for x in re.split(r"[>＞、;；]", c["beat"]) if x.strip())
-    return out
 
 
 def edge_set(prof: dict) -> list[tuple[str, str, str]]:
@@ -387,6 +345,11 @@ def pearson(a: list[float], b: list[float]) -> float:
 
 def evaluate(a: str, b: str) -> dict:
     pa, pb = parse_profile(a), parse_profile(b)
+    return evaluate_profiles(pa, pb, path_a=a, path_b=b)
+
+
+def evaluate_profiles(pa: dict, pb: dict,
+                      path_a: str = "", path_b: str = "") -> dict:
     if not pa["chapters"] or not pb["chapters"]:
         raise ValueError("结构档案缺少章节数据")
 
@@ -396,13 +359,7 @@ def evaluate(a: str, b: str) -> dict:
     fun_sim = 1 - dist / max(len(fa), len(fb))
     fun_score = fun_sim * 30
 
-    # 2) 节拍序列（25）
-    ba, bb = beats(pa["chapters"]), beats(pb["chapters"])
-    lcs = lcs_len(ba, bb)
-    beat_sim = 2 * lcs / (len(ba) + len(bb)) if ba and bb else 0.0
-    beat_score = beat_sim * 25
-
-    # 3) 关系网（25）
+    # 2) 关系网（25）
     na = sorted(n["arch"] for n in pa["nodes"])
     nb = sorted(n["arch"] for n in pb["nodes"])
     node_sim = multiset_f1(na, nb)
@@ -426,22 +383,28 @@ def evaluate(a: str, b: str) -> dict:
     gb = [c["gap"] for c in pb["chapters"] if c["gap"]]
     gap_sim = (2 * lcs_len(ga, gb) / (len(ga) + len(gb))) if ga and gb else 0.0
 
-    total = fun_score + beat_score + rel_score + arc_score
+    items = {
+        "功能序列": {"score": round(fun_score, 2), "max": 30,
+                    "edit_distance": dist, "similarity": round(fun_sim * 100, 2)},
+        "关系网": {"score": round(rel_score, 2), "max": 25,
+                  "node_sim": round(node_sim, 4), "edge_sim": round(edge_sim, 4),
+                  "degree_sim": round(deg_sim, 4)},
+        "升级曲线": {"score": round(arc_score, 2), "max": 20, "pearson": round(r, 4)},
+    }
+
+    # 第十一轮删项后满分 75，线性归一到 100（只做尺度换算，不改任何权重）
+    raw = fun_score + rel_score + arc_score
+    total = raw * 100 / 75
+    norm = "×(100/75)"
+
     return {
-        "a": {"path": a, "chapters": len(pa["chapters"]), "nodes": len(pa["nodes"])},
-        "b": {"path": b, "chapters": len(pb["chapters"]), "nodes": len(pb["nodes"])},
-        "items": {
-            "功能序列": {"score": round(fun_score, 2), "max": 30,
-                        "edit_distance": dist, "similarity": round(fun_sim * 100, 2)},
-            "节拍序列": {"score": round(beat_score, 2), "max": 25,
-                        "lcs": lcs, "similarity": round(beat_sim * 100, 2)},
-            "关系网": {"score": round(rel_score, 2), "max": 25,
-                      "node_sim": round(node_sim, 4), "edge_sim": round(edge_sim, 4),
-                      "degree_sim": round(deg_sim, 4)},
-            "升级曲线": {"score": round(arc_score, 2), "max": 20, "pearson": round(r, 4)},
-        },
+        "a": {"path": path_a, "chapters": len(pa["chapters"]), "nodes": len(pa["nodes"])},
+        "b": {"path": path_b, "chapters": len(pb["chapters"]), "nodes": len(pb["nodes"])},
+        "items": items,
         "info_gap_similarity": round(gap_sim * 100, 2),
+        "structure_raw": round(raw, 2),
         "structure_similarity": round(total, 2),
+        "normalization": norm,
         "family_diagnostics": family_diagnostics(pa, pb),
         "warnings": ([] if ea and eb else ["关系表缺失或为空，关系项按 0 计"]),
     }
@@ -487,6 +450,7 @@ def main() -> int:
         for name, it in res["items"].items():
             print(f"  {name:<6} {it['score']:>6.2f} / {it['max']:>2}   {_detail(name, it)}")
         print(f"  信息差   {res['info_gap_similarity']:>6.2f}%  （诊断项，不计分）")
+        print(f"  原始分 {res['structure_raw']} / 75  归一化 {res['normalization']}")
         print(f"结构同构度: {res['structure_similarity']} / 100（达标线 {args.min}）"
               f" -> {'PASS' if res['passed'] else 'FAIL'}")
         for w in res["warnings"]:
@@ -502,8 +466,6 @@ def main() -> int:
 def _detail(name: str, it: dict) -> str:
     if name == "功能序列":
         return f"编辑距离 {it['edit_distance']}，相似 {it['similarity']}%"
-    if name == "节拍序列":
-        return f"LCS {it['lcs']}，相似 {it['similarity']}%"
     if name == "关系网":
         return (f"节点 {it['node_sim']:.0%} / 边 {it['edge_sim']:.0%} / "
                 f"度分布 {it['degree_sim']:.0%}")

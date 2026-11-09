@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import beat_ablation as BA  # noqa: E402
 import measure_structure_similarity as MSS  # noqa: E402
 import structure_rules as SR  # noqa: E402
 
@@ -27,18 +28,18 @@ class BeatArchFixTest(unittest.TestCase):
     def test_all_families_keep_three_distinct_archs(self):
         for fam in MSS.FAMILIES:
             parts = SR.beat_track(fam).split(">")
-            archs = [MSS._beat_arch(x) for x in parts]
+            archs = [BA._beat_arch(x) for x in parts]
             self.assertEqual(len(archs), 3, f"{fam} 三拍数量变了")
             self.assertEqual(len(set(archs)), 3,
                              f"{fam} 归一化后坍缩为 {archs}")
 
     def test_fallback_keeps_three_distinct_archs(self):
-        archs = [MSS._beat_arch(x) for x in SR.FALLBACK_BEATS]
+        archs = [BA._beat_arch(x) for x in SR.FALLBACK_BEATS]
         self.assertEqual(len(set(archs)), 3)
 
     def test_daily_and_introspection_are_own_buckets(self):
         for token in ("日常", "内省", "过渡", "情绪"):
-            self.assertEqual(MSS._beat_arch(token), token,
+            self.assertEqual(BA._beat_arch(token), token,
                              f"{token} 被别的桶吞掉了")
 
     def test_beat_count_is_expanded_not_padded(self):
@@ -53,7 +54,7 @@ class BeatArchFixTest(unittest.TestCase):
             path = fh.name
         prof = MSS.parse_profile(Path(path))
         Path(path).unlink()
-        self.assertEqual(len(MSS.beats(prof["chapters"])), 15)
+        self.assertEqual(len(BA.beats(prof["chapters"])), 15)
 
 
 class LengthExtrapolationTest(unittest.TestCase):

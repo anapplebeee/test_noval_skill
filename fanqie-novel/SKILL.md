@@ -180,6 +180,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
    - 自评：用 `check_chapter_quality.py --report` + `48-style-quality-spec.md` 评分表逐项打分；任一硬项未达 → 只重写该节拍，最多 3 轮；3 轮仍不达则停下报缺口，不降阈值。
    - 句长分布：门禁 `warns` 报「平均句长 < 分型下限 / P50」时，跑 `python scripts/rewrite_sentence_length.py --dir <章节目录> --profile <分型> --target-mean <目标均值> --apply` 做定点合句 + 归述合并 + 目标分布约束（只改引号外叙述，台词字面不动），再复跑门禁；目标区间取 `references/style-profiles/<profile>.json` 的 `sentence_min / sentence_target / sentence_max`，不写常数。报告须同时给 P25/P50/P75/P90，避免用少数长句撑均值。
 5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90（盲测验收线另设 ≥75）；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 过 [19]。
+   - **第十一轮口径变更**：节拍序列项已删除（消融无正收益 + 打乱负样本判别力不通过），结构分改为 `(功能 30 + 关系 25 + 曲线 20) × 100/75`，脚本同时输出 `structure_raw`(/75) 与 `normalization`；达标线仍是 ≥90 / 盲测 ≥75，未调整。第三至十轮含节拍的 100 制分数作废，不得与新分直接比较。节拍写作仍按 `structure_rules` 三拍模板执行，但只作生成提示，不再计分。
 6. **修订**：结构分不足 → 先看 `family_diagnostics` 的族级缺口（缺哪族、缺在卷几），再补缺失功能章或纠正顺序（≤3 轮）；文本分超标 → 只重写重合片段，不动骨架。每轮在 `run-log.md` 记录分数与改动。
 
 **红线**：不得复制原文段落、人名、地名、专有名词；引用只用于结构分析，报告须注明"分析依据为公开目录与结构统计，未使用全文复制"。
