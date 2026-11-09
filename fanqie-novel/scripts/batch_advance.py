@@ -88,8 +88,8 @@ def machine_editor_report(book: Path, n: int, gates_json: Path):
         f"# ch{nn(n)} 编辑门 · 量产档机器评审\n\n"
         f"> 形态：fluent-drafting 档——本报告由机器门禁结果自动生成，"
         f"非 LLM 十维评审；本章将在段审时补人工抽检。\n\n"
-        f"- check_all：{'15/15 全绿' if ok else '存在失败（不应到达此处）'}\n"
-        f"- 字数/对话占比/模板密度/敏感词：均由专项脚本执法通过\n"
+        f"- check_all：{'13 项通过（不代表质量合格）' if ok else '存在失败（不应到达此处）'}\n"
+        f"- 缺陷闸：通过 11 条（转义/Markdown/元文本/引号/章号/重复/数值/时间/合规/抄袭/悬空）\n"
         f"- 结论：PASS（量产档）\n", encoding="utf-8")
     return rep
 
@@ -160,7 +160,7 @@ def process_chapter(book: Path, n: int, with_reader: bool) -> bool:
         except json.JSONDecodeError:
             pass
         if not ok:
-            print(f"❌ ch{nn_} 门禁未全绿（报告 {gates.name}）：")
+            print(f"❌ ch{nn_} 门禁未通过（报告 {gates.name}）：")
             try:
                 for r in json.loads(gates.read_text(encoding='utf-8'))["results"]:
                     if not r["ok"]:

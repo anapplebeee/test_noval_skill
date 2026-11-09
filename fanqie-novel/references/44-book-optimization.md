@@ -33,7 +33,7 @@
      `python scripts/apply_chapter_diff.py <章> <修订稿> [--dry-run 先预览]`
      ——修订稿只含工单定位段；自动备份 + diff 证据
 4. [ ] **editor 复核 diff**：确认范围合规（铁律 2）、语感不破坏；不过则召回（≤2 轮）
-5. [ ] **回归门禁**：重跑 `build_book_audit.py` + `check_all.py --all`，P0/P1 清零、13 项全绿
+5. [ ] **回归门禁**：重跑 `build_book_audit.py` + `check_all.py --all`，P0/P1 清零、13 项通过（仅代表无确定性缺陷，不代表质量合格）
 6. [ ] **台账同步**：修订动过伏笔/伤情/数值/状态机 → 同步更新对应台账（阶段 7 职责）
 
 ## 四、门禁 / 检查接入点
@@ -42,7 +42,7 @@
 |------|------|------|
 | 诊断 | `scripts/build_book_audit.py` | 分段审查/签约评估/用户要求时必跑 |
 | 修订 | `scripts/apply_chapter_diff.py` | 逐章最小修订；自动调 backup_chapters 双槽快照 |
-| 回归 | `build_book_audit.py` + `check_all.py` | P0/P1 清零、13 项全绿才放行 |
+| 回归 | `build_book_audit.py` + `check_all.py` | P0/P1 清零、通过 11 条缺陷闸（不代表质量合格）才放行 |
 | 豁免 | `novel/settings/check-exemptions.md` | 误报登记，脚本自动并入 |
 
 > 与既有档案关系：判据源 = 29（40 条）/ 30（15 组 49 条）/ 31（本书 vs 热书七维）；

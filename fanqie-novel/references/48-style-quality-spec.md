@@ -1,15 +1,15 @@
 # 48 · 风格与质量规范（Style & Quality Spec）
 
+> **质量口径（最高优先级）**：机器门禁通过只说明正文未出现已定义的确定性错误，不说明质量合格。13 项全过必须读作「通过 11 条缺陷闸（不代表质量合格）」，不得当作可发布或能爆的证据。
+>
 > **第十四轮（2026-11-09）淘汰说明**：本文件 H1–H7 硬指标与 §5.1 五维 rubric 在第十三轮判别力消融中全部无判别力（44 分里 31 分为常数），已**整体退出机器门禁**；`check_chapter_quality.py` 已下线，rubric 归零。本文件仅作写作侧风格参考，不再产生分数，也不参与「通过/不通过」判定。现行硬闸见 `SKILL-annex-gates.md`。
 
-> 本文件是**唯一口径来源**：agents 写作时按此执行，`scripts/check_chapter_quality.py`（门禁 [19]）
-> 与 `scripts/measure_prose_metrics.py`（A/B 对照）按此实现。改口径必须先改本文件，再改脚本常数。
-> **2026-11-05 起：硬指标阈值不再全局固定，按 `dialogue-driven` / `narrative-driven` / `mixed`
-> 分型从目标书逐章实测分布推导，方法见 `52-style-profile.md`。下表"默认"仅为 JSON 缺失兜底。**
+> 本文件是**写作侧参考口径**：agents 写作时参照执行，不再产生分数或门禁判定。`check_chapter_quality.py`（旧门禁 [19]）已下线；`measure_prose_metrics.py` 仅导出 A/B 指标，不参与门禁。硬闸只看 `SKILL-annex-gates.md`。
+> **2026-11-05 起：旧硬指标阈值曾按 `dialogue-driven` / `narrative-driven` / `mixed` 分型推导，该方法已随 rubric 归零一并作废（见 `52-style-profile.md` 顶部说明）。下表"默认"仅作写作参考。**
 
 ---
 
-## 一、硬性指标（HARD · 不达标即 FAIL）
+## 一、写作参考指标（HARD · 不参与门禁，不再判 FAIL）
 
 | # | 指标 | 口径 | 阈值来源 | 书配置覆盖 |
 |---|------|------|---------|-----------|

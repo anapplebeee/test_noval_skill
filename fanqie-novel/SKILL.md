@@ -161,8 +161,9 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 阶段 4 · 审核与连载
 
-**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录> --config <书>/settings/book-config.md`，13 项全部退出码 0 = 全绿（1 前置条件 + 1 平台字数 + 11 缺陷闸）。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config`。跨书抄袭检测需显式传 `-- --ref-dir <参考书根目录>`，未配置时该项为「未检查」，不计 PASS。
-**未检查项**：台账类脚本已退出硬闸（无台账时是空转，无法验证），仅作工作区自检工具；`check_plagiarism.py` 未配置参考库时返回退出码 3，check_all 记为 `[SKIP] 未检查`，结论会写明「不能视为全绿」。
+**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录> --config <书>/settings/book-config.md`，13 项全部退出码 0 = 通过 11 条缺陷闸，**不代表质量合格**（1 前置条件 + 1 平台字数 + 11 缺陷闸）。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config`。跨书抄袭检测需显式传 `-- --ref-dir <参考书根目录>`，未配置时该项为「未检查」，不计 PASS。
+**口径（不可省略）**：13 项全过只说明正文未出现已定义的确定性错误（格式、结构、数值、时间、抄袭、语法），**不说明写得好、可发布或能爆**。质量仍须 editor/reader 人工评审与真实数据检验，不得把门禁通过当质量证据。
+**未检查项**：台账类脚本已退出硬闸（无台账时是空转，无法验证），仅作工作区自检工具；`check_plagiarism.py` 未配置参考库时返回退出码 3，check_all 记为 `[SKIP] 未检查`，结论会写明「不能视为通过」。
 **缺陷闸明细**：见 `references/SKILL-annex-gates.md`（每条闸的判据/阈值/阈值依据/误杀率/检出率/混淆矩阵）。
 
 **主理人调度验证（Director Mode）**：`python scripts/run_director_validation.py --book-dir <书>` 聚合 check_all + check_volume_consistency + build_book_audit + build_narrative_memory --check → `validation-report.md`。
@@ -173,7 +174,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 批量闸口模式（B5）
 
-**默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。13 项全绿 + editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
+**默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。13 项全部通过（通过 11 条缺陷闸，不代表质量合格）+ editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
 
 **批量节奏档位**（`book-config.md` §十九 CREATIVE_STRATEGY）：`fluent-drafting` 每10章 / `consistency-first` 每3章 / `auto`（默认）每5章。批量闸口 ≠ 跳过审核：每章仍跑门禁，仅作者介入频率改为"每N章+异常"。
 

@@ -96,6 +96,6 @@
 | 结构相似度 | `python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` | ≥90 |
 | 文本相似度 | `python scripts/measure_text_similarity.py --a <原书章节> --b <新书章节>` | ≤10% |
 | 外壳替换 | 人工核对 6 维清单 | 6/6 |
-| 正文质量 | `check_all.py`（含 [19]） | 全绿 |
+| 正文质量 | `check_all.py`（13 项） | 通过 11 条缺陷闸（不代表质量合格） |
 
 > 结构分达标但文本分超标时，**不改结构、只重写句子**；文本分达标但结构分不足时，**先补功能章，再谈文笔**。

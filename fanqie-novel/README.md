@@ -150,7 +150,7 @@ novel/           ← 每本书的工作区（推荐分离式结构；也支持�
 | `check_compliance.py` | 缺陷闸：违规引流/违法交易（手机号/微信/QQ + 引流动作、毒品 + 交易动作、招嫖类） |
 | `check_plagiarism.py` | 缺陷闸：跨书抄袭（10 字滑窗 n-gram containment + difflib 最长公共子串，主判据 LCS ≥100 字）；需 `--ref-dir`，未配置返回「未检查」，不得视为通过 |
 | `check_dangling_verb.py` | 缺陷闸：动词悬空病句（强及物动词悬空/话题悬空；对白内命中降级提示） |
-| `check_all.py` | 一键聚合 13 项门禁（1 前置条件 + 1 平台字数 + 11 缺陷闸，完整清单见 `references/SKILL-annex-gates.md`）：`python check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>] [-- --ref-dir <参考书目录>]`，全部退出码 0 才算「全绿」；抄袭闸未配置参考书时标记为「未检查」并提示不可视为全绿；支持 `--json`、`--tags`、`--config`，以及 `--` 按脚本白名单过滤透传 |
+| `check_all.py` | 一键聚合 13 项门禁（1 前置条件 + 1 平台字数 + 11 缺陷闸，完整清单见 `references/SKILL-annex-gates.md`）：`python check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>] [-- --ref-dir <参考书目录>]`；全部退出码 0 仅表示通过 11 条缺陷闸（不代表质量合格）；抄袭闸未配置参考书时标记为「未检查」并提示不可视为通过；支持 `--json`、`--tags`、`--config`，以及 `--` 按脚本白名单过滤透传 |
 | `check_tag_alignment.py` | 标签-正文一致性：标签（含 `--extra` 同义词）在前 3 章命中检查（命中/警告/未命中）+ 2-3 字高频词统计（无分词库依赖）；合成标签（如「游戏异能」）整词未命中时按 2 字片段弱命中降为警告级；未命中退出码 1（联动 11-market-fit 标签策略） |
 | `check_context_pack.py` | 管线自检门禁：上下文包自身完整性（摘要注入/伏笔噪音/孤儿表格/零内容截断/节号唯一）——管线产出物享受与正文同等的门禁待遇 |
 | `check_summary_quality.py` | 摘要台账质检：表头契约/列数一致/必填字段/信息量下限/章号连续/chapters 对齐——一致性链路单点故障源的门禁 |

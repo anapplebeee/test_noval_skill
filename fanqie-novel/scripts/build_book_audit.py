@@ -185,7 +185,7 @@ def main():
             lines.append(f"| {o['编号']} | {o['严重度']} | {o['门禁']} | {o['问题']} | {o['证据'][:50]} | {o['建议']} |")
         lines.append("")
     if not orders:
-        lines.append("✅ 无工单：11 项门禁全部通过。")
+        lines.append("✅ 无工单：通过 11 条缺陷闸（不代表质量合格）。")
 
     out_path = Path(book_dir) / "book-audit.md"
     out_path.write_text("\n".join(lines), encoding="utf-8")

@@ -455,7 +455,7 @@ def main() -> int:
         print(f"结果: {len(results)} 项中 {len(results) - n_skip} 项 PASS、{n_skip} 项未检查（台账缺失）"
               f"—— 不能视为全绿；补齐台账后复跑（默认严格模式已把缺台账判 FAIL，可用 --no-strict-ledgers 降级）。")
     elif all_ok:
-        print(f"结果: check_all 全绿 —— {len(results)} 项核心检查全部通过。")
+        print(f"结果: 通过 11 条缺陷闸（不代表质量合格）—— {len(results)} 项检查全部通过。")
     else:
         print("结果: 存在 FAIL 项 —— 按上方退出码非零项修复后重跑；"
               "告警项须人工确认或修复后才能放行。")
