@@ -1,8 +1,13 @@
-"""句长分布形状诊断（双峰检测）。
+"""句长分布形状诊断（双峰检测）· 仅观测，不判 PASS/FAIL。
 
 新增诊断脚本，不替代 check_chapter_quality 的句长门禁，也不修改后者阈值。
 判定口径（第六轮验收硬指标）：
   P25 ≥ 16、P50 ≥ 24、≥28 字句占比 ≥ 65%、且不存在连续 3 句 > 45 字。
+
+**第十二轮作废说明（2026-11-09）**：上述阈值经判别力测试判为无判别力——
+4 本真实热书（七楼的灯/序列公路求生/脑内特搜组/悬案大用2）逐章 0% 通过，
+只有我们自己的成书 12/12 通过。该指标衡量的是"像不像我们自己的长句风格"，
+与"像不像热书"无关。已从评分与门禁用途作废，仅保留数值观测（退出码恒为 0）。
 
 用法：python scripts/check_sentence_distribution.py --all chapters/ [--json]
 """
@@ -15,6 +20,7 @@ import check_chapter_quality as Q
 
 SENT_SPLIT = re.compile(r"[。！？!?…\n]+")
 
+# 归档阈值：只用于标注"偏离"，不再作为 PASS/FAIL 判据。
 MIN_P25 = 16
 MIN_P50 = 24
 MIN_SHARE28 = 65.0
@@ -72,6 +78,9 @@ def analyze_text(text: str) -> dict:
 def main() -> int:
     files = []
     args = sys.argv[1:]
+    if "--help" in args or "-h" in args:
+        print(__doc__)
+        return 0
     as_json = "--json" in args
     if "--all" in args:
         d = Path(args[args.index("--all") + 1])
@@ -81,21 +90,21 @@ def main() -> int:
     else:
         print(__doc__)
         return 2
-    rows, bad = [], 0
+    rows, deviated = [], 0
     for p in files:
         res = analyze_text(p.read_text(encoding="utf-8"))
         res["file"] = p.name
         rows.append(res)
-        if not res["ok"]:
-            bad += 1
+        if res["reasons"]:
+            deviated += 1
         if not as_json:
-            mark = "✅" if res["ok"] else "❌"
+            mark = "·" if res["ok"] else "△"
             print(f"{mark} {p.name}  P25 {res['p25']} · P50 {res['p50']} · ≥28 {res['share_ge28']}% · "
                   f"连续>45 {res['max_run_gt45']}  {'; '.join(res['reasons'])}")
     if as_json:
         print(json.dumps(rows, ensure_ascii=False, indent=1))
-    print(f"结果：{len(files) - bad}/{len(files)} 章通过句长分布形状检查")
-    return 0 if bad == 0 else 1
+    print(f"观测完成：{len(files)} 章，其中 {deviated} 章偏离旧阈值（旧阈值仅作标注，不判 PASS/FAIL）")
+    return 0
 
 
 if __name__ == "__main__":

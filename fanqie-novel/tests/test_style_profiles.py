@@ -122,9 +122,13 @@ class HotBookRegressionTest(unittest.TestCase):
 
     @unittest.skipUnless(NARRATIVE_BOOK.exists(), "缺少语料《七楼的灯》")
     def test_wrong_profile_would_fail_narrative_book(self):
-        # 反向验证：用对话驱动分型量叙述驱动的书，说明「分型不是装饰」
+        # 反向验证：用对话驱动分型量叙述驱动的书，对话占比必须落在该分型下限之外。
+        # 第十二轮起 rubric 不再计对话区间/句长等文本风格维度（判别力测试判其无判别力），
+        # 分型错配改由硬闸 H1（对话占比低于下限）拦住；语料模式不产出 fails，
+        # 因此直接比对实测对话占比与分型区间。
         d = gate_book(NARRATIVE_BOOK, "dialogue-driven")
-        self.assertLess(d["book_rubric"], 85.0)
+        lo = d["thresholds"]["dialogue"][0]
+        self.assertLess(sum(r["ratio"] for r in d["results"]) / len(d["results"]), lo)
 
 
 class BlindTestScoringTest(unittest.TestCase):

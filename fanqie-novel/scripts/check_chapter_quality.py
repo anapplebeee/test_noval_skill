@@ -5,16 +5,22 @@ check_chapter_quality.py — 正文质量硬闸（check_all 第 19 项 · 2026-1
 解决的问题：旧 18 项门禁只拦「连续性/格式/词频」，不拦「写得好不好」，
 导致字数达标即可放行（验证批次 5 章对话占比 11.4%-24.5%、章末靠氛围收尾）。
 
-七项可度量检查（口径见 references/48-style-quality-spec.md）：
+硬闸项（口径见 references/48-style-quality-spec.md）：
 
-  1. 对话占比     低于书配置下限 → FAIL（不再是 WARN）
+  1. 对话占比     低于书配置下限 → FAIL
   2. 平均句长     每句汉字均值 > 上限（默认 40）→ FAIL
   3. 平均段长     每段汉字均值 > 上限（默认 180）、单段 > 400 → FAIL
   4. 连续叙述     连续 ≥5 段无对话 → FAIL
-  5. 章末钩子     末尾 200 字无「？」且无钩子信号 → FAIL
+  5. 章末钩子     末句类型为「平收」→ FAIL
   6. AI 套路句    黑名单命中超限 → FAIL
   7. 三要素卡     缺 reports/<章>-draft-plot.md 或 目标/阻碍/代价 不全 → FAIL
   8. 句式重复     段首 4 字重复 ≥3 次 / 句尾 6 字重复 ≥3 次 → FAIL
+
+第十二轮口径变更（2026-11-09）：rubric 只保留经判别力测试存活的维度
+（段长 / 三要素卡 / 套路句 / 句式重复 / 转折密度），删去对话区间、句长、
+连叙密度、章末钩子、钩子类型、比喻密度六项评分维度——它们在打乱负样本上零变化、
+在 AI 腔劣质样本上不降反升。上述八项**硬闸判定不变**，仅评分口径变化。
+详见 references/48-style-quality-spec.md §5.1 与 §七。
 
 用法:
     python check_chapter_quality.py --all <章节目录> --book-dir <书目录>
@@ -64,15 +70,11 @@ HOOK_SIGNALS = [
 ]
 TURN_WORDS = re.compile(r"(?:但|却|然而|反而|偏偏|结果|不料|没想到|谁知|才|终于)")
 RUBRIC_MIN = 75
-# 数值化 rubric（0-100）：每维权重；维度内按超出幅度线性扣分（不再是"差 1 分扣满"）
+# 数值化 rubric：只保留第十二轮判别力测试存活的维度。
+# 删除项（对话区间/句长/连叙密度/章末钩子/钩子类型/比喻密度）作为硬闸或诊断保留，
+# 但不再计分；总分按剩余权重归一到 100（语料模式再剔除三要素卡）。
 RUBRIC_WEIGHTS = {
-    "对话区间": 14,
-    "句长": 9,
     "段长": 9,
-    "连叙密度": 7,
-    "章末钩子": 10,
-    "钩子类型": 8,
-    "比喻密度": 8,
     "三要素卡": 14,
     "套路句": 10,
     "句式重复": 7,
@@ -233,30 +235,21 @@ def analyze(text: str, cfg: dict, report_path: Path | None, thresholds: dict | N
     allowed_hooks = set(th.get("hook_types") or HOOK_TYPES) - {"平收"}
 
     dims = {
-        "对话区间": _graded(RUBRIC_WEIGHTS["对话区间"], lo <= ratio <= hi,
-                            _interval_excess(ratio, lo, hi)),
-        "句长": _graded(RUBRIC_WEIGHTS["句长"], avg_sentence <= th["sentence_max"],
-                        max(0.0, avg_sentence - th["sentence_max"]) / max(th["sentence_max"], 1e-6)),
         "段长": _graded(RUBRIC_WEIGHTS["段长"], avg_para <= th["para_avg_max"],
                         max(0.0, avg_para - th["para_avg_max"]) / max(th["para_avg_max"], 1e-6)),
-        "连叙密度": _graded(RUBRIC_WEIGHTS["连叙密度"], best_run <= th["narration_run_max"],
-                           max(0.0, best_run - th["narration_run_max"]) / max(th["narration_run_max"], 1)),
-        "章末钩子": _graded(RUBRIC_WEIGHTS["章末钩子"], hook),
-        "钩子类型": _graded(RUBRIC_WEIGHTS["钩子类型"], hook_type in allowed_hooks and hook_type != "平收"),
-        "比喻密度": _graded(RUBRIC_WEIGHTS["比喻密度"], m_lo <= metaphor_density <= m_hi,
-                           _interval_excess(metaphor_density, m_lo, m_hi)),
         "三要素卡": _graded(RUBRIC_WEIGHTS["三要素卡"], card_ok),
         "套路句": _graded(RUBRIC_WEIGHTS["套路句"], not ban_hits),
         "句式重复": _graded(RUBRIC_WEIGHTS["句式重复"], not open_dup and not end_dup),
         "转折密度": _graded(RUBRIC_WEIGHTS["转折密度"], turn_density >= t_lo,
                            max(0.0, t_lo - turn_density) / max(t_lo, 1e-6)),
     }
-    if corpus_mode:
-        # 语料回归：剔除过程类维度（三要素卡）后按剩余权重归一化到 100
-        applicable = sum(w for k, w in RUBRIC_WEIGHTS.items() if k != "三要素卡")
-        rubric = round(sum(v for k, v in dims.items() if k != "三要素卡") / applicable * 100, 2)
-    else:
-        rubric = round(sum(dims.values()), 2)
+    # rubric 一律按「当前适用维度权重」归一到 100：
+    # 语料回归剔除过程类维度（三要素卡），其余仍按剩余权重归一。
+    applicable = sum(w for k, w in RUBRIC_WEIGHTS.items()
+                     if not (corpus_mode and k == "三要素卡"))
+    scored = sum(v for k, v in dims.items()
+                 if not (corpus_mode and k == "三要素卡"))
+    rubric = round(scored / applicable * 100, 2)
     rubric_lost = [k for k, v in dims.items() if v < RUBRIC_WEIGHTS[k] - 0.01]
 
     fails = []
@@ -513,6 +506,8 @@ def main() -> int:
           f"段均 ≤{th['para_avg_max']} · 单段 ≤{th['para_max']} · 连叙 ≤{th['narration_run_max']} 段 · "
           f"比喻 {th.get('metaphor', ['-', '-'])[0]}-{th.get('metaphor', ['-', '-'])[1]}/千字 · "
           f"钩子类型 {'/'.join(th.get('hook_types') or [])} · rubric ≥{RUBRIC_MIN}")
+    print("rubric 计分维度（第十二轮）：段长 9 / 三要素卡 14 / 套路句 10 / 句式重复 7 / 转折密度 4，"
+          "按剩余权重归一；对话/句长/连叙/钩子/比喻只作硬闸或诊断，不计分。")
     if corpus_mode:
         print("模式：语料回归（仅评分，不判硬闸；三要素卡维度不适用并剔除归一见 references/52）")
     print(f"题材包：{genre or '未指定（FAIL）'}")
