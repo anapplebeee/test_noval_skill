@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""三项已批准规则的回归测试：strict 台账默认、题材未指定阻断、镜像保守同步。"""
+"""已批准规则的回归测试：strict 台账默认、题材未指定阻断、镜像保守同步。
+
+第十四轮起，「题材未指定阻断」从已下线的计分闸 check_chapter_quality 迁到
+独立的 check_book_config.py（前置条件闸，不输出分数）。
+"""
 
 import subprocess
 import sys
@@ -50,7 +54,7 @@ def run_gate(tmp: Path, config_text: str) -> str:
     (tmp / "settings").mkdir(parents=True, exist_ok=True)
     (tmp / "settings" / "book-config.md").write_text(config_text, encoding="utf-8")
     proc = subprocess.run(
-        [sys.executable, str(SCRIPTS / "check_chapter_quality.py"),
+        [sys.executable, str(SCRIPTS / "check_book_config.py"),
          "--all", str(tmp / "chapters"), "--book-dir", str(tmp),
          "--config", str(tmp / "settings" / "book-config.md")],
         capture_output=True, text=True, encoding="utf-8", errors="replace")

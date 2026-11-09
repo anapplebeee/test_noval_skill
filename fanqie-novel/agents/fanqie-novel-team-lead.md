@@ -52,7 +52,7 @@ maxTurns: 200
 
 ### Phase 2：逐章量产（双门控流水线）
 
-> **批量闸口（默认每 5 章一审）**：novelist 连续产出 5 章 → 跑一次全量门禁（check_all + editor 门 + reader 门）；19 项全绿 + editor 基础五维 ≥80（关键章加跑十维 ≥160）直接进下一块，异常（门禁失败 / 基础五维 ＜80 / 读者毒点 ≥2）才中断推送作者裁决。档位读 `book-config.md` §十九：`fluent-drafting`=10 章 / `consistency-first`=3 章 / `auto`·`deep-planning`=5 章。
+> **批量闸口（默认每 5 章一审）**：novelist 连续产出 5 章 → 跑一次全量门禁（check_all + editor 门 + reader 门）；13 项全绿 + editor 基础五维 ≥80（关键章加跑十维 ≥160）直接进下一块，异常（门禁失败 / 基础五维 ＜80 / 读者毒点 ≥2）才中断推送作者裁决。档位读 `book-config.md` §十九：`fluent-drafting`=10 章 / `consistency-first`=3 章 / `auto`·`deep-planning`=5 章。
 > **探索预算（2026-08-24 新增）**：book-config §〇「探索预算」登记的实验章（每卷 1-2 章，新钩子/反套路结构）允许低分过闸进入下一块——负向门禁保下限，爆款的越界时刻不该被修平；实验假设与验证指标由作者终裁背书后逐章登记 book-config §五。
 
 - **风格锚点银行自动入账（2026-08-25 闭环 · P1-4）**：①fix-agent 每轮修订产生的「修订前/修订后」段落对是现成风格样例——修订被采纳后由 team-lead 执行 `python scripts/ingest_style_anchor.py --scene <类型> --old <修订前> --new <修订后> --reason "<门禁项>"` 登记；②proofreader 清场通过章时，抽本章最佳 1 段与 AI 初稿对应段成对入库。银行 ≥10 对前，novelist 写前按场景从 26 号分类卡公式示例兜底注入。

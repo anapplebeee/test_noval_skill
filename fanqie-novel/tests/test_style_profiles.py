@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""分型基线（第二轮）单元测试：分型判定、分位数阈值推导、两本热书 ≥85 回归、盲测产物评分。
+"""分型基线单元测试：分型判定、分位数阈值推导、相似度测量的诚实性。
 
-全部用例均可在 `python -m unittest discover -s tests` 下运行；
-依赖外部语料/盲测产物的用例在路径缺失时自动 skip，不伪造结论。
+第十四轮起，rubric 计分闸（check_chapter_quality）已下线，
+「热书 ≥85 分」「盲测 ≥75 分」「钩子类型 ≥2」等基于综合分的断言一并删除——
+它们检验的是已被证明无判别力的计分器，不是写作质量本身。
+分型判定与阈值推导仍被 style_profiles 使用，继续覆盖。
 """
 
 import json
@@ -19,12 +21,9 @@ sys.path.insert(0, str(SCRIPTS))
 import style_profiles as SP  # noqa: E402
 
 CORPUS = Path(r"X:\doc\fanqie-novel-corpus\fanqie-hot")
-NARRATIVE_BOOK = CORPUS / "七楼的灯"
-DIALOGUE_BOOK = CORPUS / "开局被甩，我转身成为亿万富翁"
 BLIND_OUTLINE = ROOT / "_validation_blind" / "outline.md"
 BLIND_PROFILE = ROOT / "_structure_profile" / "nstsz.md"
 BLIND_CHAPTERS = ROOT / "_validation_blind" / "chapters"
-BLIND_BOOK_DIR = ROOT / "_validation_blind"
 
 
 def run_json(script: str, args: list[str]) -> dict:
@@ -38,13 +37,6 @@ def run_json(script: str, args: list[str]) -> dict:
     if start < 0:
         raise AssertionError(f"{script} 无 JSON 输出，stderr={proc.stderr[:200]}")
     return json.loads(out[start:])
-
-
-def gate_book(book: Path, profile: str, book_dir: Path | None = None) -> dict:
-    return run_json("check_chapter_quality.py", [
-        "--all", str(book), "--book-dir", str(book_dir or book),
-        "--profile", profile, "--corpus-mode", "--min-cjk", "800", "--json",
-    ])
 
 
 class DetectProfileTest(unittest.TestCase):
@@ -105,34 +97,8 @@ class DeriveThresholdsTest(unittest.TestCase):
         self.assertAlmostEqual(th["hook_distribution"]["宣言"], 0.6, places=4)
 
 
-class HotBookRegressionTest(unittest.TestCase):
-    """《七楼的灯》按 narrative、《开局被甩》按 dialogue 都必须 ≥85。"""
-
-    @unittest.skipUnless(NARRATIVE_BOOK.exists(), "缺少语料《七楼的灯》")
-    def test_narrative_hot_book_at_least_85(self):
-        d = gate_book(NARRATIVE_BOOK, "narrative-driven")
-        self.assertGreaterEqual(d["book_rubric"], 85.0)
-        self.assertEqual(d["failed"], 0)
-
-    @unittest.skipUnless(DIALOGUE_BOOK.exists(), "缺少语料《开局被甩，我转身成为亿万富翁》")
-    def test_dialogue_hot_book_at_least_85(self):
-        d = gate_book(DIALOGUE_BOOK, "dialogue-driven")
-        self.assertGreaterEqual(d["book_rubric"], 85.0)
-        self.assertEqual(d["failed"], 0)
-
-    @unittest.skipUnless(NARRATIVE_BOOK.exists(), "缺少语料《七楼的灯》")
-    def test_wrong_profile_would_fail_narrative_book(self):
-        # 反向验证：用对话驱动分型量叙述驱动的书，对话占比必须落在该分型下限之外。
-        # 第十二轮起 rubric 不再计对话区间/句长等文本风格维度（判别力测试判其无判别力），
-        # 分型错配改由硬闸 H1（对话占比低于下限）拦住；语料模式不产出 fails，
-        # 因此直接比对实测对话占比与分型区间。
-        d = gate_book(NARRATIVE_BOOK, "dialogue-driven")
-        lo = d["thresholds"]["dialogue"][0]
-        self.assertLess(sum(r["ratio"] for r in d["results"]) / len(d["results"]), lo)
-
-
 class BlindTestScoringTest(unittest.TestCase):
-    """盲测产物：结构分如实低于 100，文本相似度 ≤10%，盲测正文过门禁。"""
+    """盲测产物：结构分如实低于 100，文本相似度 ≤10%。"""
 
     @unittest.skipUnless(BLIND_PROFILE.exists() and BLIND_OUTLINE.exists(), "缺少盲测档案/大纲")
     def test_structure_similarity_is_honest(self):
@@ -142,24 +108,12 @@ class BlindTestScoringTest(unittest.TestCase):
         self.assertGreater(score, 0)
         self.assertLess(score, 100.0)
 
-    @unittest.skipUnless(BLIND_CHAPTERS.exists() and NARRATIVE_BOOK.exists(), "缺少盲测正文")
+    @unittest.skipUnless(BLIND_CHAPTERS.exists(), "缺少盲测正文")
     def test_text_similarity_within_10_percent(self):
         d = run_json("measure_text_similarity.py", [
             "--a", str(CORPUS / "脑内特搜组"), "--b", str(BLIND_CHAPTERS),
             "--window", "5", "--json"])
         self.assertLessEqual(d["text_similarity"], 10.0)
-
-    @unittest.skipUnless(BLIND_CHAPTERS.exists() and BLIND_BOOK_DIR.exists(), "缺少盲测正文")
-    def test_blind_chapters_pass_gate(self):
-        d = gate_book(BLIND_CHAPTERS.resolve(), "narrative-driven", BLIND_BOOK_DIR.resolve())
-        self.assertGreaterEqual(d["book_rubric"], 75.0)
-        self.assertEqual(d["failed"], 0)
-
-    @unittest.skipUnless(BLIND_CHAPTERS.exists(), "缺少盲测正文")
-    def test_hook_types_are_not_monotone(self):
-        d = gate_book(BLIND_CHAPTERS.resolve(), "narrative-driven", BLIND_BOOK_DIR.resolve())
-        types = {r["hook_type"] for r in d["results"]}
-        self.assertGreaterEqual(len(types), 2, f"钩子单一：{types}")
 
 
 if __name__ == "__main__":

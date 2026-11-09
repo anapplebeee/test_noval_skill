@@ -350,7 +350,7 @@
 |------|---------|------|
 | `scripts/check_chapter_wordcount.py --all <章节目录>` | 字数红线（取自 book-config §八） | 越界即退回 |
 | `scripts/check_continuity_ledger.py --all <章节目录>` | 跨章 LV / 能力次数 / HP 连续性 | 任一 warning 须人工确认或修复 |
-| `scripts/check_template_density.py --all <章节目录>` | AI 生成手势密度 | 超阈值即退回 |
+| `scripts/check_template_density.py --all <章节目录>` | AI 生成手势密度（自检工具，已退出硬闸） | 超阈值即退回 |
 | `scripts/check_numeric_consistency.py --all <章节目录>` | LV 回退 / HP 异常 / 数量算术 | 任一 warning 即退回 |
 | `scripts/check_dangling_verb.py --all <章节目录>` | 强及物动词悬空 / 话题悬空 / 动宾搭配病句 | 叙述句命中即退回；对白内命中人工确认（刻意断句风格可豁免） |
 

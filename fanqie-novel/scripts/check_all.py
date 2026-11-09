@@ -2,26 +2,25 @@
 """
 check_all.py — 番茄小说质量检查聚合脚本（fanqie-novel）
 
-一键顺序运行 scripts/ 下全部 18 个检查脚本（加 --tags 可追加标签一致性检查），汇总每项 PASS/FAIL 与退出码；
-全部通过才输出「check_all 全绿」。作为提交签约 / 推荐评估 / 上架前的
-最终硬闸预检入口（此前文档多处引用 `check_all` 但脚本缺失，本文件补齐）。
-第 12 项 check_context_pack.py 为管线自检门禁：校验上下文包自身完整性
-（摘要注入/伏笔噪音/孤儿表格/零内容截断），补上「门禁只盯正文、不查管线产出物」的盲区。
-第 13-15 项（2026-08-24 v1.3.2）：摘要台账质检 / 结构化时间线复算 /
-金钱账本复算——把原本人肉心算的逻辑防线变成机器门禁。
+第十四轮（2026-11-09）起重构为「缺陷检测」体系：只登记能证明有效的闸——
+每条闸针对一类确定性缺陷，经过变异测试（干净集误杀 ≤5%、检出 ≥90%、交叉误报 ≤20%）。
+计分式 rubric 已归零：不再输出综合分，只输出「通过/不通过 + 触发了哪几条闸」。
+
+当前硬闸 = 1 项前置条件（题材包）+ 1 项平台规则（字数）+ 11 项缺陷闸。
+台账类脚本仍保留在 scripts/ 内作为工作区自检工具，不计入硬闸（无台账时是空转，无法验证）。
+加 --tags 可追加标签一致性检查。
 
 用法:
     python check_all.py --all <章节目录>                  # 检查整个章节目录
     python check_all.py --all <章节目录> --json           # JSON 汇总（供工具消费）
     python check_all.py --all <章节目录> --tags 标签1,标签2  # 追加 check_tag_alignment.py
-    python check_all.py --all <章节目录> --dialogue-min 25 --dialogue-max 60
+    python check_all.py --all <章节目录> -- --ref-dir <参考书根目录>  # 启用跨书抄袭检测
     python check_all.py --all <章节目录> --config novel/settings/book-config.md
     python check_all.py --all <章节目录> -- <extra args>  # 按“脚本-选项白名单”过滤透传
 
 透传示例:
-    python check_all.py --all novel/chapters -- --min 3000 --max 5000
-    # --min/--max 只传给 check_chapter_wordcount.py（历史口径）；
-    # 想调对话占比请用 --dialogue-min / --dialogue-max。
+    python check_all.py --all novel/chapters -- --min 1000 --max 5000
+    # --min/--max 只传给 check_chapter_wordcount.py（字数下限）。
 
 说明:
     - 子脚本退出码约定统一为「有告警/失败 → 非零」，聚合脚本据此判 PASS/FAIL。
@@ -43,32 +42,33 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 #   模式 "dir" ：传 `--all <章节目录>`（检查章节目录类脚本）。
 #   模式 "auto"：不传目录参数，子脚本自行探测输入（如伏笔台账自动探测
 #                novel/foreshadowing.md 等位置）。顺序即执行顺序。
+#
+# 第十四轮（2026-11-09）重整：从「风格度量」改为「缺陷检测」。
+#   只有通过变异测试（干净集误杀 ≤5%、自身缺陷检出 ≥90%、交叉误报 ≤20%）的闸才在此登记。
+#   台账类脚本（连续性/状态机/伏笔/伤情/数值/时间线/金钱/摘要/上下文包/认知边界）
+#   仍在 scripts/ 内，但**不再计入硬闸**——它们需要台账，无台账时是空转，无法验证，
+#   改为工作区自检工具，见 references/SKILL-annex-gates.md。
 CHECKS = [
-    ("check_chapter_wordcount.py", "章节字数红线", "dir"),
-    ("check_chapter_linkage.py", "跨章内容衔接（钩子接应/情绪温差初筛）", "dir"),
-    ("check_continuity_ledger.py", "跨章连续性（LV/次数/HP/跨日）", "dir"),
-    ("check_character_state.py", "角色状态机（JSON schema/状态来源）", "auto"),
-    ("check_dangling_verb.py", "动词悬空/话题悬空病句", "dir"),
-    ("check_dialogue_ratio.py", "对话占比诊断（默认 WARN；参考 25%-60%/战斗 15%）", "dir"),
-    ("check_foreshadow_ledger.py", "伏笔台账（超窗/失同步）", "auto"),
-    ("check_injury_ledger.py", "伤情台账（飘移/累积/越权）", "dir"),
-    ("check_numeric_consistency.py", "数值一致性（LV/HP/可复算）", "dir"),
-    ("check_sensitive_words.py", "安全审核词预检", "dir"),
-    ("check_template_density.py", "AI 模板句密度", "dir"),
-    ("check_context_pack.py", "上下文包完整性（摘要/噪音/孤儿行/零内容截断）", "auto"),
-    ("check_summary_quality.py", "摘要台账质检（列契约/必填/章号连续/章节对齐）", "auto"),
-    ("check_timeline_math.py", "时间线复算（日期算术/时序/周几标注/bible对账）", "auto"),
-    ("check_money_ledger.py", "金钱账本复算（流水闭合/数值漂移/量级）", "auto"),
-    ("check_foreshadow_deps.py", "伏笔依赖图（引用完整/无环/时序一致）", "auto"),
-    ("check_knowledge_boundary.py", "认知边界（knowledge schema/越权时序）", "auto"),
-    ("check_text_hygiene.py", "文本卫生（转义残留/Markdown残留/元符号泄漏）", "dir"),
-    ("check_chapter_quality.py", "正文质量硬闸（对话下限/句长/段长/连叙/章末钩子/套路句/三要素卡）", "dir"),
+    ("check_book_config.py", "前置条件：题材包必须显式指定", "dir"),
+    ("check_chapter_wordcount.py", "平台规则：单章字数达到可上架下限", "dir"),
+    ("check_escape_residue.py", "缺陷：转义/HTML 实体残留", "dir"),
+    ("check_markdown_residue.py", "缺陷：Markdown 语法残留", "dir"),
+    ("check_meta_text.py", "缺陷：占位符/元文本残留", "dir"),
+    ("check_quote_balance.py", "缺陷：引号结构断裂", "dir"),
+    ("check_chapter_numbering.py", "缺陷：章号跳号/重复/标题缺失", "dir"),
+    ("check_dup_text.py", "缺陷：本书内重复段落/句子（自我复用）", "dir"),
+    ("check_number_conflict.py", "缺陷：数值矛盾", "dir"),
+    ("check_time_order.py", "缺陷：时间线倒流", "dir"),
+    ("check_compliance.py", "缺陷：违规引流/违法交易", "dir"),
+    ("check_plagiarism.py", "缺陷：跨书抄袭（需 --ref-dir，未配置返回 3 未检查）", "dir"),
+    ("check_dangling_verb.py", "缺陷：动词悬空病句", "dir"),
 ]
 
 MODE = {name: mode for name, _, mode in CHECKS}
 NAME_DESC = {name: desc for name, desc, _ in CHECKS}
+OPTIONAL_DATA_CHECKS = {"check_plagiarism.py"}
 
-# gap 门禁（G1-G6，建议性，不计入 19 项硬闸）；`--extended` 时运行。
+# gap 门禁（G1-G6，建议性，不计入硬闸）；`--extended` 时运行。
 # 第三列是「参数形态」，决定 check_all 给子脚本传什么：
 #   "disclosure"：吃 --book-dir（指向 novel/）
 #   "entropy"   ：吃 --all <章节目录>（扫描正文熵，不吃 --book-dir）
@@ -87,16 +87,25 @@ GAP_CHECKS = [
 # 注意：--min/--max 在历史上是“字数红线”的透传参数，只路由给
 # check_chapter_wordcount.py，避免 check_dialogue_ratio.py 误把 3000 当百分比。
 SCRIPT_OPTIONS = {
+    "check_book_config.py": {"--config", "--json"},
     "check_chapter_wordcount.py": {"--min", "--max", "--config", "--pattern", "--json"},
-    "check_chapter_linkage.py": {"--tail", "--json"},
-    "check_continuity_ledger.py": {"--ignore", "--json"},
+    "check_escape_residue.py": {"--json"},
+    "check_markdown_residue.py": {"--json"},
+    "check_meta_text.py": {"--json"},
+    "check_quote_balance.py": {"--json"},
+    "check_chapter_numbering.py": {"--json"},
+    "check_dup_text.py": {"--min-para", "--min-sent", "--json"},
+    "check_number_conflict.py": {"--json"},
+    "check_time_order.py": {"--json"},
+    "check_compliance.py": {"--json"},
+    "check_dialogue_attribution.py": {"--run", "--json"},
+    "check_plagiarism.py": {"--ref-dir", "--min-contain", "--min-lcs", "--json"},
     "check_dangling_verb.py": {"--allow", "--json"},
-    "check_dialogue_ratio.py": {"--min", "--max", "--json"},
+    # 工作区自检工具（不参与硬闸，仍可按需单独调用）
+    "check_continuity_ledger.py": {"--ignore", "--json"},
     "check_foreshadow_ledger.py": {"--latest", "--json"},
     "check_injury_ledger.py": {"--extra", "--extra-heal", "--allow", "--allow-part", "--pattern", "--json"},
     "check_numeric_consistency.py": {"--strict", "--json"},
-    "check_sensitive_words.py": {"--extra", "--allow", "--list", "--json"},
-    "check_template_density.py": {"--extra", "--extra-file", "--json"},
     "check_context_pack.py": {"--chapter", "--all-packs", "--json"},
     "check_tag_alignment.py": {"--tags", "--extra", "--top", "--chapters", "--json"},
 }
@@ -104,7 +113,8 @@ SCRIPT_OPTIONS = {
 VALUE_OPTIONS = {
     "--min", "--max", "--config", "--pattern", "--tail", "--ignore", "--allow",
     "--extra", "--extra-heal", "--allow-part", "--latest", "--list", "--top",
-    "--chapters", "--tags",
+    "--chapters", "--tags", "--ref-dir", "--min-contain", "--min-lcs",
+    "--min-para", "--min-sent", "--run",
 }
 
 
@@ -314,7 +324,7 @@ def main() -> int:
         print("用法: python check_all.py --all <章节目录> [--json] [--verbose] [--tags 标签1,标签2]")
         print("            [--dialogue-min 25] [--dialogue-max 60] [--config book-config.md]")
         print("            [--book-dir 书目录]  # 传递给自动探测型子脚本（伏笔/状态机/豁免/字数配置）")
-        print("            [--extended]       # 额外运行 G1-G6 gap 建议性门禁（不计入 19 项硬闸）")
+        print("            [--extended]       # 额外运行 G1-G6 gap 建议性门禁（不计入硬闸）")
         print("            [--no-strict-ledgers]  # 逃生开关：台账缺失降级为「未检查」而非 FAIL（默认严格）")
         print("            [-- <extra args>]  # 按脚本选项白名单过滤后透传")
         return 2
@@ -338,11 +348,15 @@ def main() -> int:
         results.append(run_check("check_tag_alignment.py", directory, tag_extra, verbose, book_dir))
     skipped = [r for r in results if r["skipped"]]
     if strict_ledgers:
-        # 严格台账模式：缺台账（退出码 3）按 FAIL 处理
+        # 严格模式：缺台账（退出码 3）按 FAIL 处理。
+        # 例外：依赖外部数据的闸（抄袭检测需参考书库）在未配置数据源时是「未检查」，
+        # 既不判 PASS 也不判 FAIL，但会在结尾以 UNCHECKED 明确列出，不得当成全绿。
         for r in skipped:
+            if r["script"] in OPTIONAL_DATA_CHECKS:
+                continue
             r["ok"] = False
             r["skipped"] = False
-        skipped = []
+        skipped = [r for r in results if r["skipped"]]
     # 退出码 3（未检查）在非严格模式下不计为 FAIL，但也不等于 PASS（见结尾提示）
     all_ok = all(r["ok"] or r["skipped"] for r in results)
 
@@ -422,7 +436,7 @@ def main() -> int:
 
     if extended:
         print("=" * 64)
-        print(f"GAP 建议性门禁（G1-G6·不计入 19 项硬闸）· {len(gap_results)} 项")
+        print(f"GAP 建议性门禁（G1-G6·不计入硬闸）· {len(gap_results)} 项")
         print("=" * 64)
         for g in gap_results:
             if g.get("skipped"):
@@ -447,7 +461,7 @@ def main() -> int:
               "告警项须人工确认或修复后才能放行。")
     if extended:
         n_warn = sum(1 for g in gap_results if not g.get("skipped") and not g.get("ok"))
-        print(f"（注：GAP 建议性门禁 {n_warn} 项有告警，仅作提示，不影响 19 项硬闸结论与退出码。）")
+        print(f"（注：GAP 建议性门禁 {n_warn} 项有告警，仅作提示，不影响硬闸结论与退出码。）")
     return 0 if all_ok else 1
 
 

@@ -51,8 +51,8 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 6. 题材/场景启发式
 7. 语料统计与通用建议
 
-**HARD**：仅安全、用户指令、作品契约、连续性/事实、元文本/编造数据，以及门禁 [19] 的正文质量项（对话占比低于书配置下限、三要素卡缺失、章末无钩子）。
-**WARN**：词频、比喻预算、钩子数、段长句长等诊断信号默认不阻断；但 `check_chapter_quality.py` 已把「对话/句长/段长/连叙/钩子/套路句/重复句式」写成**阻断式**，见 `references/48-style-quality-spec.md`。风格口径冲突时以 48 号文件为准。
+**HARD**：仅安全、用户指令、作品契约、连续性/事实、元文本/编造数据，以及第十四轮重新验证通过的缺陷闸（转义残留 / Markdown 残留 / 占位符元文本 / 引号结构断裂 / 章号跳号 / 本书内重复 / 数值矛盾 / 时间线倒流 / 违规引流 / 跨书抄袭 / 动词悬空）与前置条件（题材包缺失）、平台字数下限。
+**WARN**：词频、比喻预算、钩子数、段长句长、对话占比等风格诊断一律不阻断；旧计分闸 `check_chapter_quality.py` 已下线（rubric 归零），口径见 `references/48-style-quality-spec.md` 的淘汰说明。
 正样本反测：纯风格 HARD 对热书误拒必须为 0。
 
 **作者终裁权**：模拟读者 = synthetic 风险面板，禁止伪精确完读率/均订/排名；审美取舍以作者/用户为准；允许「保持原文更好」。
@@ -71,7 +71,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 · `CORE_PROMISE`（成长/关系/谜题/氛围/群像）· `RELATION_WEIGHT` · `POV_MODE` · `PACING_TONE` · `DEVICE`
 
 - 题材包定义见 `references/46-genre-packs.md`；**未填 `GENRE_PACK` 视为配置不合格，阶段 1 不得进入章节设计**。
-- 用户未指定题材时**直接阻断**（不得默认任何题材）：必须让用户显式选择 `urban-growth` / `romance` / `mystery` / `fantasy` / `historical` / `scifi` / `infinite` 之一，写入 `book-config` 的 `GENRE_PACK`；缺该项时正文质量门禁 [19] 直接 FAIL，立项阶段不得进入章节设计。
+- 用户未指定题材时**直接阻断**（不得默认任何题材）：必须让用户显式选择 `urban-growth` / `romance` / `mystery` / `fantasy` / `historical` / `scifi` / `infinite` 之一，写入 `book-config` 的 `GENRE_PACK`；缺该项时 `check_book_config.py` 直接 FAIL，立项阶段不得进入章节设计。
 - 其余 Profile 未填缺省：`growth + subplot + single + punch + none`（`DEVICE` 不再默认 `system`，避免把无装置题材写成系统流）。
 - 钩子型、对话密度、装置戏、章名公式按**主题材包**走；安静独处、无对白、无 CP、无系统均为合法形态。
 - 对话占比下限、章末钩子类型、兑现点定义以主包为准（`46-genre-packs.md` 第三、四节）。
@@ -146,12 +146,12 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 7. 章末钩子必须是「新事实」（不是新计划），并附一个近期时间压力；宣言 ≤20 字且含代价或对手。
 8. 每章至少 1 次「具体损失 → 具体补偿」，1 处「动作中断 ≥1 句」的情绪落点。
 
-**文本层评分口径（第十二轮变更）**：`48-style-quality-spec.md` §5.1 的 rubric 已由 11 维缩为 5 维
-（段长 / 三要素卡 / 套路句 / 句式重复 / 转折密度）。对话占比、句长、连叙密度、章末钩子、
-钩子类型、比喻密度经判别力测试判为无判别力，**退出评分，只保留硬闸**；不得再按旧 11 维口径
-给分或解释历史分数。
+**文本层评分口径（第十四轮变更）**：`48-style-quality-spec.md` §5.1 的 rubric **已归零**，不再输出综合分。
+第十三轮逐项消融证明 5 个维度（段长 / 三要素卡 / 套路句 / 句式重复 / 转折密度）全部无判别力，
+44 分里 31 分是常数；因此机器只输出「通过/不通过 + 触发了哪几条缺陷闸」，
+风格判断交回人工评审（editor / reader）。旧 11 维、三项 75 制、5 维 30 分等历史口径不可比。
 
-**元文本残留（=0）**：正文禁混入「本章计划：」「以下是修改后」「（注：」「【大纲】」「字数：」等元文本；【】仅禁元文本用法，系统面板文本（【签到成功】等）属叙事内容，book-config 登记「系统面板豁免」后自动关闭【】检测。proofreader + `check_template_density.py` 机器强制。
+**元文本残留（=0）**：正文禁混入「本章计划：」「以下是修改后」「（注：」「【大纲】」「字数：」等元文本；【】仅禁元文本用法，系统面板文本（【签到成功】等）属叙事内容，book-config 登记「系统面板豁免」后自动关闭【】检测。proofreader + `check_meta_text.py` 机器强制。
 
 **关键诀窍**：给「反面教材 + 正面示范」各一段——模型对"照这个写"遵循率远高于"别那样写"。维护**风格锚点银行**（book-config §九.6：改前/改后成对样例，每章3-5对注入，用户改稿优先）。
 
@@ -161,9 +161,9 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 阶段 4 · 审核与连载
 
-**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录> --config <书>/settings/book-config.md`，19 项全部退出码 0 = 全绿。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config`；只传 `--config` 时账本类门禁仍会去探 `novel/`，出现「假绿」。
-**未检查项**：台账缺失时相关门禁返回退出码 3，check_all 默认按 FAIL 处理（`--strict-ledgers` 已设为默认）；逃生开关 `--no-strict-ledgers` 可降级为 `[SKIP] 未检查`，此时结论会写明「不能视为全绿」。
-**正文质量硬闸 [19]**：`check_chapter_quality.py` 阻断对话占比越界、平均句长/段长超限、连续叙述过长、章末无落点（平收）或钩子类型不在目标集合、比喻密度越界、套路句超限、段首/句尾重复、三要素卡缺失；**阈值按 `dialogue-driven` / `narrative-driven` / `mixed` 分型从目标书逐章实测推导**（P10–P90 / P90 / P90×1.2），书配置只能收紧不能放宽；口径见 `references/48-style-quality-spec.md`、`references/52-style-profile.md`。逐项清单与 `--extended` 建议性检查（G3-G6，不计入硬闸）见 `references/SKILL-annex-gates.md`（门禁失败需定位具体项、或新增门禁时才加载该文件）。
+**机器门禁**：`python scripts/check_all.py --all <章节目录> --book-dir <书目录> --config <书>/settings/book-config.md`，13 项全部退出码 0 = 全绿（1 前置条件 + 1 平台字数 + 11 缺陷闸）。非默认工作区（书目录 ≠ `novel/`）必须同时传 `--book-dir` 与 `--config`。跨书抄袭检测需显式传 `-- --ref-dir <参考书根目录>`，未配置时该项为「未检查」，不计 PASS。
+**未检查项**：台账类脚本已退出硬闸（无台账时是空转，无法验证），仅作工作区自检工具；`check_plagiarism.py` 未配置参考库时返回退出码 3，check_all 记为 `[SKIP] 未检查`，结论会写明「不能视为全绿」。
+**缺陷闸明细**：见 `references/SKILL-annex-gates.md`（每条闸的判据/阈值/阈值依据/误杀率/检出率/混淆矩阵）。
 
 **主理人调度验证（Director Mode）**：`python scripts/run_director_validation.py --book-dir <书>` 聚合 check_all + check_volume_consistency + build_book_audit + build_narrative_memory --check → `validation-report.md`。
 
@@ -173,7 +173,7 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 
 ### 批量闸口模式（B5）
 
-**默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。19 项全绿 + editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
+**默认每 5 章一审**：novelist 连续产出 5 章 → 跑全量门禁（check_all + editor + reader）。13 项全绿 + editor 基础五维 ≥80（关键章十维 ≥160）→ 直接进入下一 5 章块。异常才升级作者裁决。
 
 **批量节奏档位**（`book-config.md` §十九 CREATIVE_STRATEGY）：`fluent-drafting` 每10章 / `consistency-first` 每3章 / `auto`（默认）每5章。批量闸口 ≠ 跳过审核：每章仍跑门禁，仅作者介入频率改为"每N章+异常"。
 
@@ -193,9 +193,9 @@ description: 策划、创作、续写与润色中文商业网文（番茄向连�
 4. **两阶段写作 + 强制修订环**：
    - 阶段一 · 大纲卡片：每章先写 `reports/<章>-draft-plot.md`，四格齐全：本章目标 / 阻碍 / 代价 / 情绪回报 + 章末钩子；缺一格不得开写正文。
    - 阶段二 · 分节拍生成：按节拍序列一次只写本章，2–4 句一段，不提前消费下一章功能；语言参数按 `49` 卡片 B 段取值。
-   - 自评：用 `check_chapter_quality.py --report` + `48-style-quality-spec.md` 评分表逐项打分；任一硬项未达 → 只重写该节拍，最多 3 轮；3 轮仍不达则停下报缺口，不降阈值。
-   - 句长分布：门禁 `warns` 报「平均句长 < 分型下限 / P50」时，跑 `python scripts/rewrite_sentence_length.py --dir <章节目录> --profile <分型> --target-mean <目标均值> --apply` 做定点合句 + 归述合并 + 目标分布约束（只改引号外叙述，台词字面不动），再复跑门禁；目标区间取 `references/style-profiles/<profile>.json` 的 `sentence_min / sentence_target / sentence_max`，不写常数。报告须同时给 P25/P50/P75/P90，避免用少数长句撑均值。
-5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90（盲测验收线另设 ≥75）；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 过 [19]。
+   - 自评：用 `check_all.py` 缺陷闸定位确定性错误，再按 `48-style-quality-spec.md` 的人工评审表逐项评估；任一硬项未达 → 只重写该节拍，最多 3 轮；3 轮仍不达则停下报缺口，不降阈值。
+   - 句长分布：`check_sentence_distribution.py` 或人工评审报「平均句长 < 分型下限 / P50」时，跑 `python scripts/rewrite_sentence_length.py --dir <章节目录> --profile <分型> --target-mean <目标均值> --apply` 做定点合句 + 归述合并 + 目标分布约束（只改引号外叙述，台词字面不动）；目标区间取 `references/style-profiles/<profile>.json` 的 `sentence_min / sentence_target / sentence_max`，不写常数。报告须同时给 P25/P50/P75/P90，避免用少数长句撑均值。
+5. **一致性校验**：`python scripts/measure_structure_similarity.py --a <档案> --b <新书大纲>` ≥90（盲测验收线另设 ≥75）；`python scripts/measure_text_similarity.py --a <原书目录> --b <新书目录>` ≤10%；再跑 `check_all.py` 全部缺陷闸。
    - **第十一轮口径变更**：节拍序列项已删除（消融无正收益 + 打乱负样本判别力不通过），结构分改为 `(功能 30 + 关系 25 + 曲线 20) × 100/75`，脚本同时输出 `structure_raw`(/75) 与 `normalization`；达标线仍是 ≥90 / 盲测 ≥75，未调整。第三至十轮含节拍的 100 制分数作废，不得与新分直接比较。节拍写作仍按 `structure_rules` 三拍模板执行，但只作生成提示，不再计分。
 6. **修订**：结构分不足 → 先看 `family_diagnostics` 的族级缺口（缺哪族、缺在卷几），再补缺失功能章或纠正顺序（≤3 轮）；文本分超标 → 只重写重合片段，不动骨架。每轮在 `run-log.md` 记录分数与改动。
 
@@ -238,7 +238,7 @@ python scripts/next_beat.py --book-dir novel
 ## 技能架构与索引
 
 - `agents/`：执行人格（architect → novelist → editor → fix-agent → reader → proofreader → team-lead），带 frontmatter；`references/` 同名文件是能力细则，冲突以本 SKILL.md 与 `book-config.md` 红线为准。修复回路：editor/reader 门禁 → `fix-agent.md` 最小修订 → 重跑 → 3 轮仍失败升作者。
-- `references/`：能力档案 01-45 + 专项规范 + 模板；**题材无关内核 + 题材包**：`46-genre-packs.md`（七题材包与选择规则）、`47-few-shot-original.md`（原创正例 10 组 + 反例对照）、`48-style-quality-spec.md`（正文质量口径，门禁 [19] 的唯一来源）、`49-style-analysis.md`（风格提取卡，动笔前置件）、`50-structure-template.md`/`51-arc-model.md`/`52-style-profile.md`（结构同构三件套）。机器索引 `references/manifest.json`（改动档案后跑 `python scripts/build_reference_manifest.py`）。文件号↔能力号↔阶段映射见 `references/SKILL-annex-capabilities.md`；阶段清单见 `references/SKILL-annex-stages.md`；门禁明细见 `references/SKILL-annex-gates.md`。
+- `references/`：能力档案 01-45 + 专项规范 + 模板；**题材无关内核 + 题材包**：`46-genre-packs.md`（七题材包与选择规则）、`47-few-shot-original.md`（原创正例 10 组 + 反例对照）、`48-style-quality-spec.md`（正文质量口径与已归零 rubric 的淘汰说明）、`49-style-analysis.md`（风格提取卡，动笔前置件）、`50-structure-template.md`/`51-arc-model.md`/`52-style-profile.md`（结构同构三件套）。机器索引 `references/manifest.json`（改动档案后跑 `python scripts/build_reference_manifest.py`）。文件号↔能力号↔阶段映射见 `references/SKILL-annex-capabilities.md`；阶段清单见 `references/SKILL-annex-stages.md`；门禁明细见 `references/SKILL-annex-gates.md`。
 - `scripts/`：门禁 `check_*.py`、编排 `orchestrator.py` / `batch_advance.py`、构建 `build_*.py`、调研 `analyze_*.py` / `fetch_*.py`。新增档案统一四段式：判据/铁律 · 量化基线 · 落地清单 · 门禁/检查；定性/理论向档案可缺后两段但须标「定性档案」。
 - `archive/`：已退役的历史协作台账（`archive/2026-11/COORDINATION.md`、`COLLABORATION-AGREEMENT.md`、`COLLABORATION-WORKFLOW.md`），仅供溯源，不参与运行；现行规则以本 SKILL.md 与 `references/` 为准。
 

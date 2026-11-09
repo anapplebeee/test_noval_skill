@@ -1,5 +1,7 @@
 # 48 · 风格与质量规范（Style & Quality Spec）
 
+> **第十四轮（2026-11-09）淘汰说明**：本文件 H1–H7 硬指标与 §5.1 五维 rubric 在第十三轮判别力消融中全部无判别力（44 分里 31 分为常数），已**整体退出机器门禁**；`check_chapter_quality.py` 已下线，rubric 归零。本文件仅作写作侧风格参考，不再产生分数，也不参与「通过/不通过」判定。现行硬闸见 `SKILL-annex-gates.md`。
+
 > 本文件是**唯一口径来源**：agents 写作时按此执行，`scripts/check_chapter_quality.py`（门禁 [19]）
 > 与 `scripts/measure_prose_metrics.py`（A/B 对照）按此实现。改口径必须先改本文件，再改脚本常数。
 > **2026-11-05 起：硬指标阈值不再全局固定，按 `dialogue-driven` / `narrative-driven` / `mixed`

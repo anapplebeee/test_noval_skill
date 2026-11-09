@@ -1,68 +1,124 @@
-# 门禁明细 · 19 项硬闸 + 建议性检查
+# 门禁明细 · 13 项硬闸（缺陷检测口径）
 
 > 本文件是 `SKILL.md` 阶段 4 机器门禁表的展开版，只在「门禁失败需定位具体项」「新增或调整门禁」时加载。
-> 唯一入口：`python scripts/check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>]`，19 项全部退出码 0 才算「全绿」。
-> 清单以 `scripts/check_all.py` 的 `CHECKS` / `GAP_CHECKS` 为准；文档与本表不一致时以代码为准。
+> 唯一入口：`python scripts/check_all.py --all <章节目录> [--book-dir <书目录>] [--config <book-config.md>] [-- --ref-dir <参考书目录>]`。
+> 清单以 `scripts/check_all.py` 的 `CHECKS` 为准；文档与本表不一致时以代码为准。
+> 指标来源：第十四轮变异测试（干净集 8 本真实热书 × 8 章 = 64 章；每类缺陷 64 个单缺陷变异体），复现脚本见 `_work/r14_eval.py`。
 
-## 一 · 判据与铁律
+## 一 · 方法论：从风格度量改为缺陷检测
 
-- 19 项为**硬闸**，任一非 0 退出码即未通过；`--extended` 才附带建议性检查（不参与判定）。
-- **退出码 3 = 未检查**：台账/状态文件缺失时相关脚本不判通过；`check_all` 默认严格（缺台账直接判 FAIL），逃生开关 `--no-strict-ledgers` 降级为 `[SKIP]` 并在结论写明「不能视为全绿」。
-- 未初始化角色状态机（`novel/state/characters.json` 不存在）时 `check_character_state.py` 返回 3（未检查），不再计为通过。
-- 门禁 [6] 对话占比是**诊断** WARN；门禁 [19] 的对话下限是**阻断** FAIL，口径以 book-config `对话比` 为准（见 `48-style-quality-spec.md`）。
-- 人工确认过的设计性告警走 `novel/settings/check-exemptions.md`，按 `## <脚本名>` 分组、条目 `- 名称——理由`。
+- 旧口径问「写得像不像好文」——答案依赖题材、叙述/对话驱动、冷峻/活泼，无法被可靠判定，第十三轮实测全部 5 个维度无判别力。
+- 新口径只问「这段文字里有没有确定性的错误」。错误是客观的：时间倒流、数字自相矛盾、引号断裂、重复粘贴、占位符残留——与文风无关，人工复核一眼可判。
+- 每条闸只抓**一类**缺陷，输出必须带**文件名 + 行号 + 片段**，不接受无法解释的分数。
+- 三条验收线（全部通过才上线）：干净集误杀率 ≤5%（按章统计）；本类变异体检出率 ≥90%；对无关缺陷类别的交叉触发 ≤20%。
 
-## 二 · 19 项硬闸（按执行顺序）
+## 二 · 13 项硬闸（按执行顺序）
 
-| # | 脚本 | 检查内容 | 调用模式 |
-|---|------|---------|---------|
-| 1 | `check_chapter_wordcount.py` | 章节字数红线（读 book-config） | `--all` |
-| 2 | `check_chapter_linkage.py` | 跨章衔接：上章钩子句→本章接应（强/弱命中分层）、情绪温差 | `--all` |
-| 3 | `check_continuity_ledger.py` | 跨章 LV / 能力次数 / HP / 跨日 | `--all` |
-| 4 | `check_character_state.py` | 角色状态机 JSON schema / 状态来源 / 关系引用 | 自动探测，未建档跳过 |
-| 5 | `check_dangling_verb.py` | 动词悬空 / 话题悬空病句 | `--all` |
-| 6 | `check_dialogue_ratio.py` | 对话占比诊断（默认 WARN；文戏 25%-60%，战斗 15%） | `--all` |
-| 7 | `check_foreshadow_ledger.py` | 伏笔台账超窗 / 失同步 | 自动探测 |
-| 8 | `check_injury_ledger.py` | 伤情台账（飘移 / 累积 / 越权） | `--all` |
-| 9 | `check_numeric_consistency.py` | 数值一致性（LV / HP / 可复算） | `--all` |
-| 10 | `check_sensitive_words.py` | 安全审核词预检（词库 `scripts/sensitive_words.txt`） | `--all` |
-| 11 | `check_template_density.py` | AI 模板句密度 + 去 AI 腔四层 + 元文本 | `--all` |
-| 12 | `check_context_pack.py` | 上下文包完整性（摘要注入 / 伏笔噪音 / 孤儿表格 / 零内容截断） | 自动探测 |
-| 13 | `check_summary_quality.py` | 摘要台账质检（列契约 / 必填 / 章号连续 / 章节对齐） | 自动探测 |
-| 14 | `check_timeline_math.py` | 时间线复算（日期算术 / 时序单调 / 周几标注 / bible 对账） | 自动探测 |
-| 15 | `check_money_ledger.py` | 金钱账本复算（流水闭合 / 数值漂移 / 身份量级） | 自动探测 |
-| 16 | `check_foreshadow_deps.py` | 伏笔依赖图（引用完整 / 无环 / 时序一致） | 自动探测 |
-| 17 | `check_knowledge_boundary.py` | 认知边界（knowledge schema / 角色越权时序） | 自动探测 |
-| 18 | `check_text_hygiene.py` | 文本卫生（转义残留 / Markdown 残留 / 元符号泄漏） | `--all` |
-| 19 | `check_chapter_quality.py` | 正文质量硬闸（对话下限 / 句长 / 段长 / 连叙 / 章末钩子 / 套路句 / 段首句尾重复 / 三要素卡） | `--all` + `--book-dir` |
+| # | 脚本 | 类型 | 针对缺陷（一句话） | 判据与阈值 | 阈值依据 | 干净集误杀率 | 变异检出率 |
+|---|------|------|------------------|-----------|---------|------------|-----------|
+| 1 | `check_book_config.py` | 前置条件 | 书目录未声明题材包，后续依赖题材的检查无依据 | 配置中必须出现 `GENRE_PACK`；缺失即 FAIL | 结构性前置条件，非统计阈值 | — | — |
+| 2 | `check_chapter_wordcount.py` | 平台规则 | 单章过短，达不到可上架下限 | 每章汉字数 < `--min`（默认 1000）即 FAIL | 平台可上架最低篇幅；book-config §八 可另设更高写作目标，不作硬闸 | — | — |
+| 3 | `check_escape_residue.py` | 缺陷闸 | 工具链转义/HTML 实体残留在正文 | 命中字面量 `\n` `\\n` `\t` `\uXXXX` `%0A` `&nbsp;` `<br>` `&#N;` 任一即 FAIL | 转义残留是确定性事故，零容忍 | 0.0%（0/64） | 1.00（64/64） |
+| 4 | `check_markdown_residue.py` | 缺陷闸 | 正文混入 Markdown 语法 | 正文（跳过首行标题）出现 `**粗体**`、`## 标题`、列表、引用、表格、链接即 FAIL；纯符号分隔行（`***`/`---`）剔除后判定 | Markdown 不是小说正文的合法排版 | 1.6%（1/64） | 1.00（64/64） |
+| 5 | `check_meta_text.py` | 缺陷闸 | 占位符/元文本泄漏到正文 | 命中 `{{}}`、TODO/FIXME/TBD/WIP、待补充/占位、作为AI/我是AI、作者注/作者的话、`PS：`、HTML 标签即 FAIL；`本章完/未完待续/全文完` 只允许出现在最后 3 个非空行 | 元文本是创作过程残留，不属于作品内容 | 0.0%（0/64） | 1.00（64/64） |
+| 6 | `check_quote_balance.py` | 缺陷闸 | 引号结构断裂（对话归属丢失） | A. 右引号数量 > 左引号（无主右引号）；B. 上一段结束时引号仍开、下一段不以 `“「『` 续写；C. 章末引号仍开；方括号/圆括号按开闭相等判断 | 中文网文允许跨段引文，故不能用开闭总数相等；状态机只判「开而未续」 | 4.7%（3/64） | 0.91（58/64） |
+| 7 | `check_chapter_numbering.py` | 缺陷闸 | 章号跳号/重复/回退/标题缺失 | 按解析章号排序后出现重复、跳号、回退，或缺标题、标题章号与文件名不一致即 FAIL | 章节序列是结构事实，不存在题材差异 | 0/8 本 | 1.00（8/8 本注入） |
+| 8 | `check_dup_text.py` | 缺陷闸 | 本书内重复段落/句子（自我复用） | 规范化后 ≥50 汉字段落相似度 ≥0.95 判红（跨章+章内）；≥20 汉字句子同章出现 ≥2 次判红 | 长度下限排除口头禅式短句，0.95 相似度对应「几乎逐字复制」 | 1.6%（1/64） | 1.00（64/64 段落型；64/64 句子型） |
+| 9 | `check_number_conflict.py` | 缺陷闸 | 同一度量前后数值矛盾 | `HP a/b`、`剩余 a/b` 中 a>b 判红；同名度量键（距离/金额/年龄等）前后取值不一致判红；含「又/再/共/累计/总共/一共/合计」的累加句跳过 | 同一量的客观一致性，与文风无关 | 1.6%（1/64） | 0.97（62/64） |
+| 10 | `check_time_order.py` | 缺陷闸 | 时间线倒流 | 跨章/章内日期回退判红（同年或均无年份时比较月日）；`第N天` 序列下降判红（只比较 ≥3 的天数，排除「第二天=次日」口语） | 时间单调性是客观约束 | 0.0%（0/64） | 1.00（64/64） |
+| 11 | `check_compliance.py` | 缺陷闸 | 违规引流/违法交易 | 手机号/微信/QQ + 引流动作；毒品名 + 交易动作；裸聊/招嫖/卖淫/包夜/援交 | 平台合规红线，窄口径只抓「联系方式+交易动作」共现 | 0.0%（0/64） | 1.00（64/64） |
+| 12 | `check_plagiarism.py` | 缺陷闸 | 跨书抄袭 | 10 字滑窗 n-gram containment + difflib 最长公共子串；主判据 LCS ≥100 字，containment ≥0.06 仅辅助 | LCS 与章节长短无关，热书自然重合实测最长 12 字（8 倍余量） | 0.0%（0/64） | 1.00（32/32 注入 400 字段落） |
+| 13 | `check_dangling_verb.py` | 缺陷闸 | 动词悬空病句 | 强及物动词悬空、话题悬空（「X，有人在设。」）、动宾搭配硬伤；叙述命中 FAIL，对白内命中降级提示 | 语法结构错误，可用规则稳定识别 | 0.0%（0/64） | 1.00（32/32） |
 
-## 三 · 建议性检查（`--extended` 时运行，不计入 19 项）
+> 说明：[1] 是前置条件、[2] 是平台规则，均非缺陷闸；缺陷闸共 **11 条**（[3]–[13]）。
+> `check_plagiarism.py` 需要 `--ref-dir` 或环境变量 `FANQIE_REF_CORPUS`；未配置时返回 3「未检查」，`check_all` 不把它当 FAIL，但结论会明确标注「不可视为全绿」。
 
-| 脚本 | 用途 | 参数形态 |
-|------|------|---------|
-| `check_ai_disclosure.py` | AI 参与度声明（合规，G5） | `--book-dir` |
-| `check_entropy_hotspots.py` | 高熵文本段预警（事中，G6） | `--all` |
-| `check_ledger_sync.py` | 台账漏更（启发式，G4） | `--book-dir` |
-| `check_quality_trend.py` | 多章质量趋势（CED，G4） | `--history` |
-| `check_hook_agenda.py` | 章末钩子议程比对（G3） | `--chapter` + `--book-dir` |
+## 三 · 交叉误报（混淆矩阵摘要）
 
-> `check_evidence_citations.py`（评审证据引用）不在 `check_all` 聚合内，需单独运行。
+完整 13×13 矩阵见报告 `fanqie_round14_gate_redesign.md` 第②节。要点：
 
-## 四 · 未入聚合的单项门禁
+- 最高交叉触发：`check_quote_balance` 在 `dup_sent`（句子重复）变异体上 **0.14**——重复粘贴的句子常把引号一并复制，属可解释的伴随现象，仍 ≤20% 上限。
+- 其余所有「A 闸 × B 类变异」组合 ≤0.05（多数为 0.016 或 0）。
+- 无任何闸对无关缺陷达到「判据过宽」阈值。
 
-| 脚本 | 何时单独跑 |
-|------|-----------|
-| `check_opening_retention.py --all --chapters 3 --strict` | 开篇冷读初筛（前300字行动/人声、章末双悬念、事件题章名） |
-| `check_hook_chain.py --all --strict` | 章末钩子强度曲线（连续 ≥2 章 ≤1 级退回） |
-| `check_tag_alignment.py` | 标签-正文一致性（前 3 章；`check_all --tags` 可追加） |
-| `check_outline_vs_ledger.py` | 写前预检，FAIL 时 orchestrator 拒绝进入本章 |
-| `check_volume_consistency.py` | 卷边界 A/B/C/D 四类漂移审计 |
-| `check_craft_metrics.py` | 文笔量化基线报告（WARN-only） |
-| `check_audio_readability.py` / `check_tts_readability.py` | 听书可读性初筛 / 真实 TTS 复听 |
+## 四 · 19 项旧闸逐条处置
 
-## 五 · 门禁失败后的处理顺序
+| 旧 # | 旧脚本 | 处置 | 理由 |
+|-----|--------|------|------|
+| 1 | `check_chapter_wordcount.py` | **保留**（重验） | 改口径为平台规则（min 1000），不再承接「3000 字」写作目标；不参与缺陷指标 |
+| 2 | `check_chapter_linkage.py` | **删除**（下线） | 4/5 热书误判红、0 条劣质样本拦截；以「上章钩子词是否被下章接应」判质量属风格偏好 |
+| 3 | `check_continuity_ledger.py` | 降级为工作区自检 | 需人工台账；无台账空转，有台账时与写作过程强耦合，无法做变异验证 |
+| 4 | `check_character_state.py` | 降级为工作区自检 | 同上；schema 校验不构成正文缺陷 |
+| 5 | `check_dangling_verb.py` | **保留**（重验） | 干净集 FP 0/64、变异检出 1.00，语法错误方向正确 |
+| 6 | `check_dialogue_ratio.py` | **删除**（下线） | 恒 WARN、29 条告警无一条阻断；对话占比是题材/叙述方式变量，不是质量缺陷 |
+| 7 | `check_foreshadow_ledger.py` | 降级为工作区自检 | 依赖伏笔台账 |
+| 8 | `check_injury_ledger.py` | 降级为工作区自检 | 依赖伤情台账 |
+| 9 | `check_numeric_consistency.py` | **重写** → `check_number_conflict.py`；旧脚本降级 | 旧版依赖 LV/HP 台账；新版只查正文里同一度量自相矛盾，可变异验证（检出 0.97） |
+| 10 | `check_sensitive_words.py` | **重写** → `check_compliance.py` | 旧词表命中即红，误杀正常剧情描写；新版只抓「联系方式+引流动作」「毒品+交易动作」共现 |
+| 11 | `check_template_density.py` | **删除**（下线） | 绝对计数不按篇幅归一；AI 手势密度属风格偏好，劣质样本可全过 |
+| 12 | `check_context_pack.py` | 降级为工作区自检 | 管线产物自检，非正文缺陷 |
+| 13 | `check_summary_quality.py` | 降级为工作区自检 | 摘要台账契约，非正文缺陷 |
+| 14 | `check_timeline_math.py` | **重写** → `check_time_order.py`；旧脚本降级 | 旧版依赖 `timeline.json`；新版从正文直接识别日期/天数倒流（检出 1.00） |
+| 15 | `check_money_ledger.py` | 降级为工作区自检 | 依赖金钱账本 |
+| 16 | `check_foreshadow_deps.py` | 降级为工作区自检 | 依赖伏笔依赖图 |
+| 17 | `check_knowledge_boundary.py` | 降级为工作区自检 | 依赖认知台账 |
+| 18 | `check_text_hygiene.py` | **重写**并拆分 → `check_escape_residue.py` / `check_markdown_residue.py` / `check_meta_text.py` | 一条闸抓多类缺陷无法定位；拆分后每闸单一缺陷、可单独验阈值 |
+| 19 | `check_chapter_quality.py` | **删除**（下线） | 对话下限/句长/段长/钩子/套路句/三要素卡等维度经第十三轮消融全部无判别力；rubric 归零 |
 
-1. 记录脚本名 + 退出码 + 首条 FAIL 上下文，只重跑该项。
+> 下线脚本**文件保留在 `scripts/`**，仅从 `check_all.py` 的 `CHECKS` 注销，便于历史复现与工作区自检；文档中以「已下线」标注。
+
+## 五 · 候选但未达标（不上线）
+
+| 候选 | 目标缺陷 | 实测 | 差距 |
+|------|---------|------|------|
+| `check_dialogue_attribution.py` | 连续 ≥6 段纯对话无归属标记 | 干净集 0/64，变异检出 1.00，但盲测书上 2 处命中合法两人快速交锋（ch004 8 行交替） | 判据实际编码了「对话节奏偏好」；需引入说话人识别才能与风格解耦，当前不具备 |
+| 人物未引入即使用 | 名字/代词指向未登场人物 | 未实现 | 需要实体识别 + 全书人物表对齐；无台账时无法判定「未引入」，有台账则退化为台账校验 |
+| 人物身份错乱 | 把 A 的动作写给 B | 未实现 | 同上；动作-施事绑定需语义解析，规则法误报不可控 |
+| 场景突变无过渡 | 房间内突然出现在街上且无移动描写 | 未实现 | 「场景」边界无法用规则稳定切分；误杀风险高 |
+| 物证消失 | 上一段持有的物品下一段凭空消失 | 未实现 | 需物品级状态跟踪，等价于完整台账系统 |
+| 事件时序错位 | 把后一章事件挪到前一章（非日期倒流） | 部分 | `check_time_order.py` 只能抓显式日期/天数倒流；事件级重排需事件图，暂不可靠 |
+
+## 六 · 抄袭与自我复用检测
+
+- **跨书抄袭** `check_plagiarism.py`：10 字滑窗 n-gram containment + `difflib` 最长公共子串（LCS）。主判据 LCS ≥100 字；containment ≥0.06 仅作辅助提示。
+  - 自然重合实测（8 本 × 3 章 vs 6 本参考书 × 5 章，不同题材混合）：有 10-gram 重合的章对 8 个，最大 LCS = 12 字，最大 containment = 0.0004，P50 LCS = 11。超阈章节 0。
+  - 注入 400 字参考片段：检出 32/32 = 1.00；干净集误杀 0/64。
+  - 阈值余量：LCS 8.3 倍、containment 150 倍。
+- **自我复用** `check_dup_text.py`：段落级（≥50 字、相似度 ≥0.95）+ 句子级（≥20 字、同章 ≥2 次）。干净集误杀 1.6%（1/64，热书刻意复沓的排比段），变异检出 1.00。
+
+## 七 · 降级为工作区自检的台账类脚本
+
+以下脚本退出 `check_all` 硬闸，保留为「写作过程自检工具」，按需单独运行，结论不计入门禁：
+
+`check_continuity_ledger.py`、`check_character_state.py`、`check_numeric_consistency.py`、`check_injury_ledger.py`、`check_foreshadow_ledger.py`、`check_money_ledger.py`、`check_timeline_math.py`、`check_foreshadow_deps.py`、`check_summary_quality.py`、`check_context_pack.py`、`check_knowledge_boundary.py`。
+
+## 八 · 建议性检查（不计入门禁）
+
+| 脚本 | 用途 |
+|------|------|
+| `check_ai_disclosure.py` | AI 参与度声明（合规） |
+| `check_entropy_hotspots.py` | 高熵文本段预警 |
+| `check_ledger_sync.py` | 台账漏更（启发式） |
+| `check_quality_trend.py` | 多章质量趋势（仅作参考，不作判定） |
+| `check_hook_agenda.py` | 章末钩子议程比对 |
+| `check_opening_retention.py --all --chapters 3 --strict` | 开篇冷读初筛 |
+| `check_hook_chain.py --all --strict` | 章末钩子强度曲线 |
+| `check_tag_alignment.py` | 标签-正文一致性 |
+| `check_outline_vs_ledger.py` | 写前预检 |
+| `check_volume_consistency.py` | 卷边界漂移审计 |
+| `check_craft_metrics.py` | 文笔量化基线（WARN-only） |
+| `check_audio_readability.py` / `check_tts_readability.py` | 听书可读性 / TTS 复听 |
+
+## 九 · rubric 归零
+
+- 第十三轮消融证明 5 个打分维度全部无判别力、44 分里 31 分是常数；本轮不再输出综合分。
+- 判定口径：**通过 / 不通过 + 触发了哪几条闸**。不存在「某项失败仍给满权」的计分结构。
+- 人工审校（editor/reader）继续输出定性意见，但不合成数值分，也不参与机器门禁判定。
+
+## 十 · 门禁失败后的处理顺序
+
+1. 记录脚本名 + 退出码 + 首条 FAIL 的文件/行号/片段，只重跑该项。
 2. `agents/fix-agent.md` 做最小修订，不动经确认的设定。
 3. 同项连续 3 轮失败 → 升级作者裁决，附三轮 diff。
-4. `check_all.py` 用法错误（exit 2）时先看 `--help`；选项白名单透传格式为 `-- --min 3000 --max 5000`。
+4. `check_all.py` 用法错误（exit 2）时先看 `--help`；选项透传格式为 `-- --ref-dir <参考书目录>`。
+5. 人工确认过的设计性告警走 `novel/settings/check-exemptions.md`，按 `## <脚本名>` 分组、条目 `- 名称——理由`。

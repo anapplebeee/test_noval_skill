@@ -8,7 +8,8 @@
 字数红线来源优先级（以 SKILL.md 机器门禁表和 book-config.template.md §八 为准）：
   1. 命令行 --min / --max 显式指定（最高）
   2. book-config.md 字数红线（自动读取，兼容旧式「§八 章节字数红线」与新式「§二 完读策略与字数红线」，脚本不得写死 3000/5000）
-  3. 内置默认值（下限 3000 / 不检查上限）
+  3. 内置默认值（下限 1000 / 不检查上限）——1000 是平台可上架下限；
+     3000 是本项目自定的写作目标，写在 book-config 的字数红线里，不当作平台硬闸。
 
 特性：
   - 自动剥离 Markdown 标记与元信息（# 标题、粗体、链接、scratchpad 等）
@@ -93,7 +94,7 @@ if sys.platform == "win32":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
-DEFAULT_MIN = 3000
+DEFAULT_MIN = 1000
 DEFAULT_MAX = None  # None 表示不检查上限；fanqie 红线建议传 5000
 
 

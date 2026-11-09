@@ -1,5 +1,7 @@
 # 52 · 风格档案与门禁分型（Style Profile & Typed Baseline）
 
+> **第十四轮（2026-11-09）淘汰说明**：本文件描述的分型门禁与 §5.2 五维 rubric 已随 `check_chapter_quality.py` 一并下线，rubric 归零。分型推导仅保留为写作侧参考与实验记录，不再参与机器判定。现行硬闸见 `SKILL-annex-gates.md`。
+
 **用途**：结构同构之后，最容易被"文风不同"毁掉；而用同一把尺子量所有书，会直接把叙述驱动的热书判死。
 本文件定义**两套以上门禁分型**、每套阈值的**实测推导方法**，以及生成阶段必须遵守的**语言目标区间**。
 实现：`scripts/style_profiles.py`（分型 / 推导 / 加载）、`scripts/check_chapter_quality.py`（门禁 [19]）。

@@ -58,6 +58,6 @@
 ## 五 · 与门禁的衔接
 
 1. 卡片写入 `_validation_*/settings/style-card.md`（或本书 `settings/`），随正文一起归档。
-2. `check_chapter_quality.py` 读 `book-config.md` 的口径时，**口径值应来自本卡的 B 段**，而不是通用默认值。
+2. 分型口径仅作写作侧参考（`check_chapter_quality.py` 已下线、rubric 归零），取数时**口径值应来自本卡的 B 段**，而不是通用默认值。
 3. `48-style-quality-spec.md` 的评分表按本卡 C 段的 3 条硬约束加权；未达 → 该节拍重写（≤3 轮）。
 4. 文本相似度由 `scripts/measure_text_similarity.py` 复核，≤10% 才允许发布。

@@ -137,10 +137,9 @@ class BlindArtifactTest(unittest.TestCase):
                               ["--a", str(NSTSZ), "--b", str(BLIND / "outline.md"), "--json"])
         cls.text = run_json("measure_text_similarity.py",
                             ["--a", str(BLIND / "chapters"), "--b", str(QLD), "--json"])
-        cls.gate = run_json("check_chapter_quality.py",
+        cls.gate = run_json("check_all.py",
                             ["--all", str(BLIND / "chapters"),
-                             "--book-dir", str(BLIND), "--profile", "narrative-driven",
-                             "--corpus-mode", "--min-cjk", "800", "--json"])
+                             "--book-dir", str(BLIND), "--json"])
 
     def test_structure_score(self):
         self.assertGreaterEqual(self.struct["structure_similarity"], 75.0)
@@ -153,8 +152,10 @@ class BlindArtifactTest(unittest.TestCase):
         self.assertGreaterEqual(30 - len(diag["mismatches"]), 28)
 
     def test_chapter_gate(self):
-        self.assertGreaterEqual(self.gate["book_rubric"], 90.0)
-        self.assertEqual([], self.gate.get("failed_chapters") or [])
+        # 第十四轮：不再有综合分。盲测正文必须通过全部已登记硬闸（未配置参考书时抄袭闸记 skipped）。
+        failed = [r["script"] for r in self.gate["results"]
+                  if not r["ok"] and not r.get("skipped")]
+        self.assertEqual([], failed, f"盲测正文未通过缺陷闸：{failed}")
 
 
 if __name__ == "__main__":

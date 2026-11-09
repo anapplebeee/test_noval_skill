@@ -37,7 +37,7 @@ maxTurns: 20
 
 ## 触发条件
 
-1. `check_template_density.py` 命中去 AI 腔红线（禁词/高频词/零容忍句式）。
+1. `check_template_density.py` 命中去 AI 腔红线（禁词/高频词/零容忍句式）——该脚本已退出 check_all 硬闸，作为写作侧自检工具使用。
 2. editor 门基础五维中「文笔质感/对话生动」任一维 ＜12/20（软红线；基础五维总分＜80 属硬失败，直接升级召回 novelist，不走修匠）。
 3. 作者在 scratchpad 标注"帮我润色这段 AI 味"。
 
@@ -108,6 +108,6 @@ maxTurns: 20
 - 去 AI 腔四层规则：`SKILL.md` §去 AI 腔 + `references/anti-ai-flavor.md`
 - 风格锚点银行：`novel/settings/book-config.md` §九.6（同书）/ `references/book-config.template.md`（模板）
 - 风格契约优先级：`novel/settings/book-config.md` §九.7（覆盖默认红线）
-- 门禁脚本：`scripts/check_template_density.py`（去 AI 腔 + 密度 + 元文本）
+- 自检脚本：`scripts/check_template_density.py`（去 AI 腔 + 密度 + 元文本；工作区自检，不参与 check_all 判定）
 - diff 工具：`scripts/apply_chapter_diff.py`
 - 风格入银行：`scripts/ingest_style_anchor.py`

@@ -1,7 +1,7 @@
 # 能力 15-16 · 设定连续性与章节摘要
 
 > 阶段 6「质量检查」+ 阶段 7「更新资料库」执行。architect 建立台账体系，editor/novelist 维护。
-> 已有系列检查脚本（check_all.py 聚合 19 项 + check_tag_alignment 标签一致性）做机械复核；以下为人工台账与摘要标准。
+> 已有系列检查脚本（check_all.py 聚合 13 项硬闸 + check_tag_alignment 标签一致性）做机械复核；以下为人工台账与摘要标准。第十四轮起台账类脚本（连续性/状态机/伏笔/伤情/时间线/金钱等）退出硬闸，仅作工作区自检工具。
 
 ## 一、设定连续性管理（能力 15）
 
@@ -179,6 +179,6 @@
 | 数据层 | check_continuity_ledger / check_numeric_consistency / check_injury_ledger | LV/HP/次数/日期/伤势台账 | 剧情有没有接上 |
 | 伏笔层 | check_foreshadow_ledger | 埋设/窗口/回收台账 | 读者还记不记得这条伏笔 |
 | **内容层（本节）** | **editor/reader 人工五链审查** | 钩子接应、目标推进、情绪延续、信息递增、伏笔记忆 | —（机器无法可靠判断语义） |
-| 辅助初筛 | check_chapter_linkage.py（新） | 上章末→本章首的词汇衔接密度、钩子句识别、情绪词温差 | 只能报警告，不能判死刑；告警须由 editor 五链审查裁决 |
+| ~~辅助初筛~~ | ~~check_chapter_linkage.py（新）~~ | 已下线（4/5 热书误判红、0 拦截）；跨章衔接交 editor 五链审查人工裁决 | 不参与机器门禁 |
 
 > 铁律：**脚本告警是提示，不是结论**；五链断裂的最终裁决权在 editor（结合 reader 读感），裁决须引用双方原文。
