@@ -10,6 +10,7 @@ analysis/novel-monitor-log.md
 # 根目录临时/调研产物
 /tmp_*
 /hot-memes-*.txt
+/_work/
 
 # 会话凭证与书稿分析数据（勿入库；captcha_once.py 可重新生成 cookie）
 scripts/fanqie_cookie.txt

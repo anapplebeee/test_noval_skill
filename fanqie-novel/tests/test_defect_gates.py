@@ -79,6 +79,17 @@ class DefectGateTest(unittest.TestCase):
         bad = CLEAN_BODY + "\n第五天，他回到城里。\n\n第三天，他再次出发。\n"
         self.assertTrue(TO.scan([mk("ch001.md", bad)], None))
 
+    def test_time_order_relative_day_not_flagged(self):
+        """「第二天」是「次日」相对叙事，不能因远处有「第七天」就判倒流。"""
+        text = (CLEAN_BODY + "\n河床露到第七天，水位落到刻痕下面。\n\n"
+                + "老人说他最后一次下水，回来时线已经长到心口，第二天人就没了。\n")
+        self.assertEqual([], TO.scan([mk("ch001.md", text)], None))
+
+    def test_time_order_one_two_day_regression(self):
+        """紧邻计数序列时，「第三天 → 第二天」仍应判为回退（不是整段豁免）。"""
+        bad = CLEAN_BODY + "\n第三天，他还在城里。\n\n第二天，他再次出发。\n"
+        self.assertTrue(TO.scan([mk("ch001.md", bad)], None))
+
     def test_compliance(self):
         self.assertEqual([], C.scan([mk("ch001.md", CLEAN_BODY)], None))
         bad = CLEAN_BODY + "\n想拿货的加微信 abc12345，电话 13800138000，冰毒现货。\n"
