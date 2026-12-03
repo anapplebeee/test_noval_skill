@@ -39,7 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BOOK = ROOT / "novel"
 
-CONFIG_WANTED = ["〇", "二", "三", "五", "六", "八", "九", "十六", "十七", "十八"]
+CONFIG_WANTED = ["〇", "一", "二", "三", "五", "六", "八", "九", "十六", "十七", "十八"]
 TAIL_CHARS = 1200
 SECTION_PREVIEW_LINES = 10
 RECENT_SUMMARIES = 3
@@ -606,7 +606,7 @@ def build_pack(book: Path, ch: int):
 
     sections.append(("1", "## 1. 书级配置切片（book-config 关键节）\n"
                          + (_namespace_slice(
-                             extract_sections(config_text, set(CONFIG_WANTED)) or "> 未找到 novel/settings/book-config.md")
+                             extract_sections(config_text, set(CONFIG_WANTED)) or config_text[:3000])
                              if config_text else "> 未找到 novel/settings/book-config.md")))
 
     prev_text = read_or_empty(prev) if prev else ""

@@ -19,7 +19,7 @@
 
 用法：
   python scripts/build_narrative_memory.py                    # 写 novel/narrative-memory.md
-  python scripts/build_narrative_memory.py --book-dir X:/doc/novel/我的钱会说话
+  python scripts/build_narrative_memory.py --book-dir novel
   python scripts/build_narrative_memory.py --stale 5          # 自定义失忆窗口（默认 3 章）
   python scripts/build_narrative_memory.py --check            # 门禁：核心锚点间隔≥8 章 → 退出码 1
   python scripts/build_narrative_memory.py --json             # 机器可读输出

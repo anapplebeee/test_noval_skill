@@ -222,7 +222,8 @@ def main() -> int:
     out_l3.write_text("\n".join(l3) + "\n", encoding="utf-8")
 
     print(f"L2 卷主干 -> {out_l2}（{len(vols)} 卷）")
-    print(f"L3 全书主干 -> {out_l3}（{len(l3)} 行 / {len('\n'.join(l3))} 字，上限 {args.max_chars}）")
+    l3_chars = len("\n".join(l3))
+    print(f"L3 全书主干 -> {out_l3}（{len(l3)} 行 / {l3_chars} 字，上限 {args.max_chars}）")
     if locks:
         print(f"锁定情节点 {len(locks)} 条已置顶（永不压缩）。")
     print("提示：build_context_pack.py §5d「中程主干」可注入 memory-tier-L3.md。")
